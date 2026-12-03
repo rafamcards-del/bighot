@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Flappy Chef Pig</title>
+    <style>
+        :root {
+            --pink-dark: #c2185b;
+            --pink-main: #ff4d8d;
+            --pink-light: #ffd6e8;
+            --cream: #fff8f0;
+            --gold: #ffd54f;
+            --ink: #2b1620;
+            --shadow: rgba(43, 22, 32, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #3b1729 0%, #1d0b14 100%);
+            font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: var(--cream);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        /* Container principal 16:9 adaptável para PC e celular deitado */
+        #game-shell {
+            position: relative;
+            width: min(100vw, calc(100dvh * 16 / 9));
+            height: min(100dvh, calc(100vw * 9 / 16));
+            max-width: 1280px;
+            max-height: 720px;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(255, 192, 217, 0.35);
+            background: #ffd6e5;
+        }
+
+        @media (max-width: 920px),
+        (max-height: 520px) {
+            #game-shell {
+                border-radius: 0;
+                box-shadow: none;
+                width: 100vw;
+                height: 100dvh;
+                max-width: none;
+                max-height: none;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: pointer;
+        }
+
+        /* HUD Superior */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .pill {
+            background: rgba(43, 22, 32, 0.72);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-weight: 800;
+            font-size: clamp(12px, 1.8vw, 16px);
+            letter-spacing: 0.4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+            pointer-events: none;
+        }
+
+        .pill.score-pill {
+            background: rgba(255, 77, 141, 0.9);
+            border-color: #fff;
+            font-size: clamp(14px, 2.2vw, 20px);
+        }
+
+        .pill.level-pill {
+            color: var(--gold);
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            background: rgba(43, 22, 32, 0.75);
+            color: #fff;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.12s ease, background 0.15s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 77, 141, 0.9);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* Overlays (Início, Pause, Game Over) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(38, 12, 26, 0.62);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 20;
+            transition: opacity 0.2s ease;
+        }
+
+        .overlay.hidden {
+            display: none !important;
+        }
+
+        .card {
+            width: min(92%, 460px);
+            background: linear-gradient(180deg, #fff8fb 0%, #ffe6f0 100%);
+            color: var(--ink);
+            border-radius: 24px;
+            border: 4px solid var(--pink-main);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 6px 0 var(--pink-dark);
+            padding: clamp(16px, 3vw, 28px);
+            text-align: center;
+        }
+
+        .card h1 {
+            font-size: clamp(22px, 3.8vw, 34px);
+            color: var(--pink-dark);
+            text-shadow: 0 2px 0 #fff;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .card h2 {
+            font-size: clamp(20px, 3.4vw, 30px);
+            color: var(--pink-dark);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: clamp(12px, 1.7vw, 15px);
+            color: #6b354d;
+            line-height: 1.45;
+            margin-bottom: 16px;
+        }
+
+        .controls-hint {
+            background: rgba(255, 77, 141, 0.12);
+            border: 1.5px dashed rgba(194, 24, 91, 0.35);
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-size: clamp(11px, 1.5vw, 13px);
+            color: #5b263d;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .stat-box {
+            background: #fff;
+            border: 2px solid #ffc1da;
+            border-radius: 14px;
+            padding: 10px 6px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #8f4c69;
+            font-weight: 700;
+        }
+
+        .stat-value {
+            font-size: clamp(18px, 2.8vw, 24px);
+            font-weight: 900;
+            color: var(--pink-dark);
+            margin-top: 2px;
+        }
+
+        .record-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ffca28, #ff9800);
+            color: #3d1c00;
+            font-weight: 900;
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+            box-shadow: 0 3px 8px rgba(255, 152, 0, 0.35);
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 22px;
+            border-radius: 14px;
+            border: none;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: clamp(13px, 1.8vw, 16px);
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform 0.12s ease, filter 0.15s ease;
+            min-width: 140px;
+        }
+
+        .btn:active {
+            transform: translateY(2px) scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #ff5f9e 0%, #e91e63 100%);
+            color: #fff;
+            box-shadow: 0 5px 0 #a31246, 0 8px 18px rgba(233, 30, 99, 0.35);
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.06);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #ffffff 0%, #ffe0ec 100%);
+            color: var(--pink-dark);
+            border: 2px solid #f48fb1;
+            box-shadow: 0 4px 0 #e07ca0;
+        }
+
+        .btn-secondary:hover {
+            background: #fff;
+        }
+
+        /* Aviso de rotação para celular em pé (Portrait) */
+        #rotate-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(29, 11, 20, 0.94);
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            gap: 14px;
+        }
+
+        #rotate-overlay.visible {
+            display: flex;
+        }
+
+        .phone-icon {
+            font-size: 56px;
+            animation: tiltPhone 1.8s ease-in-out infinite;
+        }
+
+        @keyframes tiltPhone {
+
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            50% {
+                transform: rotate(-90deg);
+            }
+        }
+
+        #rotate-overlay h3 {
+            font-size: 22px;
+            color: #ff80b5;
+        }
+
+        #rotate-overlay p {
+            max-width: 320px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #f8d8e6;
+        }
+
+        .btn-ghost {
+            margin-top: 6px;
+            background: transparent;
+            color: #ffc1da;
+            border: 1.5px solid rgba(255, 193, 218, 0.45);
+            padding: 9px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Ajustes compactos para telas baixas (celular deitado) */
+        @media (max-height: 440px) {
+            #hud {
+                padding: 8px 12px;
+            }
+
+            .icon-btn {
+                width: 34px;
+                height: 34px;
+                font-size: 15px;
+            }
+
+            .card {
+                padding: 14px 18px;
+            }
+
+            .controls-hint {
+                margin-bottom: 10px;
+                padding: 7px 10px;
+            }
+
+            .stats-grid {
+                margin-bottom: 12px;
+            }
+
+            .btn {
+                padding: 9px 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-shell">
+        <canvas id="gameCanvas" aria-label="Flappy Chef Pig"></canvas>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-group">
+                <div class="pill score-pill">🌭 <span id="hud-score">0</span></div>
+                <div class="pill">🏆 <span id="hud-best">0</span></div>
+                <div class="pill level-pill">⚡ NV <span id="hud-level">1</span></div>
+            </div>
+            <div class="hud-group">
+                <button class="icon-btn" id="btn-sound" title="Ligar/Desligar Som" aria-label="Som">🔊</button>
+                <button class="icon-btn" id="btn-fullscreen" title="Tela Cheia" aria-label="Tela Cheia">⛶</button>
+                <button class="icon-btn" id="btn-pause" title="Pausar (P)" aria-label="Pausar">⏸️</button>
+            </div>
+        </div>
+
+        <!-- Tela Inicial -->
+        <div id="start-overlay" class="overlay">
+            <div class="card">
+                <h1>🐷 FLAPPY CHEF PIG</h1>
+                <p class="subtitle">
+                    Ajude o porquinho chef a voar pelo céu rosa desviando de <strong>facas</strong> e
+                    <strong>espetos</strong>! A cada <strong>20 obstáculos</strong>, o jogo fica mais rápido.
+                </p>
+                <div class="controls-hint">
+                    <strong>PC:</strong> Espaço, Seta ↑, W ou Clique &nbsp;|&nbsp; <strong>P</strong> para pausar<br>
+                    <strong>Celular:</strong> Toque em qualquer lugar da tela para bater as asas
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="btn-start">▶ JOGAR</button>
+                    <a href="../minigames.html" class="btn btn-secondary">⬅ VOLTAR</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela de Pause -->
+        <div id="pause-overlay" class="overlay hidden">
+            <div class="card">
+                <h2>⏸️ JOGO PAUSADO</h2>
+                <p class="subtitle">Respire fundo antes da próxima rodada de facas e espetos!</p>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="btn-resume">▶ CONTINUAR</button>
+                    <button class="btn btn-secondary" id="btn-restart-pause">🔄 REINICIAR</button>
+                    <a href="../minigames.html" class="btn btn-secondary">⬅ VOLTAR</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela de Game Over -->
+        <div id="gameover-overlay" class="overlay hidden">
+            <div class="card">
+                <h2>😵 FIM DE JOGO!</h2>
+                <div id="new-record-badge" class="record-badge hidden">⭐ NOVO RECORDE!</div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">Pontos</div>
+                        <div class="stat-value" id="final-score">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Recorde</div>
+                        <div class="stat-value" id="final-best">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Nível</div>
+                        <div class="stat-value" id="final-level">1</div>
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="btn-restart">🔄 JOGAR DE NOVO</button>
+                    <a href="../minigames.html" class="btn btn-secondary">⬅ VOLTAR</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aviso amigável para virar o celular deitado -->
+    <div id="rotate-overlay">
+        <div class="phone-icon">📱</div>
+        <h3>Vire o celular deitado!</h3>
+        <p>O Flappy Chef Pig fica muito melhor e mais fácil de jogar com a tela na horizontal (modo paisagem).</p>
+        <button class="btn-ghost" id="btn-ignore-rotate">Jogar em pé mesmo assim</button>
+    </div>
+
+    <script>
+        /* =====================================================================
+           CONFIGURAÇÃO OPCIONAL DE PERSONAGEM SVG
+           Se quiser usar o seu próprio arquivo SVG no lugar do porquinho
+           desenhado em código, basta preencher o caminho abaixo.
+           Exemplo: const CUSTOM_PIG_SVG = '../img/char/porco-chef.svg';
+           ===================================================================== */
+        const CUSTOM_PIG_SVG = '';
+
+        // Dimensões lógicas do jogo (proporção widescreen 16:9)
+        const GAME_W = 960;
+        const GAME_H = 540;
+        const GROUND_H = 74;
+
+        // Elementos DOM
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameShell = document.getElementById('game-shell');
+
+        const hudScore = document.getElementById('hud-score');
+        const hudBest = document.getElementById('hud-best');
+        const hudLevel = document.getElementById('hud-level');
+
+        const startOverlay = document.getElementById('start-overlay');
+        const pauseOverlay = document.getElementById('pause-overlay');
+        const gameoverOverlay = document.getElementById('gameover-overlay');
+        const rotateOverlay = document.getElementById('rotate-overlay');
+
+        const finalScoreEl = document.getElementById('final-score');
+        const finalBestEl = document.getElementById('final-best');
+        const finalLevelEl = document.getElementById('final-level');
+        const newRecordBadge = document.getElementById('new-record-badge');
+
+        const btnStart = document.getElementById('btn-start');
+        const btnResume = document.getElementById('btn-resume');
+        const btnRestartPause = document.getElementById('btn-restart-pause');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnPause = document.getElementById('btn-pause');
+        const btnSound = document.getElementById('btn-sound');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        const btnIgnoreRotate = document.getElementById('btn-ignore-rotate');
+
+        // Carregamento opcional do SVG customizado
+        let customPigImg = null;
+        let customPigReady = false;
+        if (CUSTOM_PIG_SVG && CUSTOM_PIG_SVG.trim() !== '') {
+            customPigImg = new Image();
+            customPigImg.onload = () => { customPigReady = true; };
+            customPigImg.onerror = () => { customPigReady = false; };
+            customPigImg.src = CUSTOM_PIG_SVG.trim();
+        }
+
+        /* =====================================================================
+           ÁUDIO SINTETIZADO (WEB AUDIO API - SEM ARQUIVOS EXTERNOS)
+           ===================================================================== */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function ensureAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => { });
+            }
+            return audioCtx;
+        }
+
+        function playTone(freqStart, freqEnd, duration, type = 'sine', volume = 0.14, delay = 0) {
+            const ac = ensureAudio();
+            if (!ac) return;
+            const now = ac.currentTime + delay;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        function playFlapSound() {
+            playTone(280, 520, 0.11, 'triangle', 0.14);
+        }
+
+        function playScoreSound() {
+            playTone(660, 880, 0.09, 'sine', 0.12, 0);
+            playTone(880, 1174, 0.12, 'sine', 0.12, 0.06);
+        }
+
+        function playLevelUpSound() {
+            playTone(523, 523, 0.09, 'square', 0.09, 0);
+            playTone(659, 659, 0.09, 'square', 0.09, 0.08);
+            playTone(784, 784, 0.09, 'square', 0.09, 0.16);
+            playTone(1046, 1174, 0.22, 'triangle', 0.14, 0.24);
+        }
+
+        function playHitSound() {
+            playTone(190, 55, 0.24, 'sawtooth', 0.16, 0);
+            playTone(120, 40, 0.28, 'square', 0.1, 0.05);
+        }
+
+        /* =====================================================================
+           ESTADO DO JOGO E FÍSICA
+           ===================================================================== */
+        const STORAGE_KEY = 'flappy_chef_pig_best_v1';
+        let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+        hudBest.textContent = bestScore;
+
+        const BASE_SPEED = 245;        // Velocidade inicial (px/s)
+        const SPEED_STEP = 34;         // Aumento a cada 20 obstáculos
+        const MAX_SPEED = 480;         // Limite para manter jogável
+        const GRAVITY = 1280;          // Gravidade (px/s²)
+        const FLAP_IMPULSE = -405;     // Impulso do pulo (px/s)
+        const OBSTACLE_SPACING = 305;  // Distância horizontal entre obstáculos
+
+        let gameState = 'MENU'; // MENU | PLAYING | PAUSED | GAMEOVER
+        let score = 0;
+        let level = 1;
+        let currentSpeed = BASE_SPEED;
+        let groundOffset = 0;
+        let fireTime = 0;
+        let lastTimestamp = 0;
+        let shakeTimer = 0;
+        let ignoreRotateWarning = false;
+
+        // Banner animado de "VELOCIDADE +1!"
+        let levelBanner = {
+            active: false,
+            text: '',
+            subtext: '',
+            timer: 0,
+            duration: 2.3
+        };
+
+        // Jogador (Porquinho Chef)
+        const pig = {
+            x: 230,
+            y: GAME_H * 0.44,
+            vy: 0,
+            radius: 22,       // Hitbox justa (menor que o desenho visual)
+            rotation: 0,
+            wingPhase: 0,
+            flapBoost: 0
+        };
+
+        // Listas de entidades
+        let obstacles = [];
+        let particles = [];
+        let clouds = [];
+        let hills = [];
+        let embers = [];
+
+        function initScenery() {
+            clouds = [];
+            for (let i = 0; i < 8; i++) {
+                clouds.push({
+                    x: Math.random() * GAME_W,
+                    y: 45 + Math.random() * 190,
+                    scale: 0.65 + Math.random() * 0.85,
+                    speed: 14 + Math.random() * 24,
+                    alpha: 0.65 + Math.random() * 0.3
+                });
+            }
+
+            hills = [];
+            for (let i = 0; i < 6; i++) {
+                hills.push({
+                    x: i * 220,
+                    w: 260 + Math.random() * 100,
+                    h: 70 + Math.random() * 55
+                });
+            }
+
+            // Faíscas e brasas que sobem continuamente do chão de fogo
+            embers = [];
+            for (let i = 0; i < 28; i++) {
+                embers.push({
+                    x: Math.random() * GAME_W,
+                    y: GAME_H - GROUND_H + Math.random() * GROUND_H,
+                    vx: -20 - Math.random() * 45,
+                    vy: -35 - Math.random() * 65,
+                    size: 1.8 + Math.random() * 3.2,
+                    alpha: 0.4 + Math.random() * 0.6
+                });
+            }
+        }
+
+        function resetGame() {
+            score = 0;
+            level = 1;
+            currentSpeed = BASE_SPEED;
+            obstacles = [];
+            particles = [];
+            shakeTimer = 0;
+            levelBanner.active = false;
+
+            pig.x = 230;
+            pig.y = GAME_H * 0.44;
+            pig.vy = 0;
+            pig.rotation = 0;
+            pig.wingPhase = 0;
+            pig.flapBoost = 0;
+
+            updateHUD();
+        }
+
+        function updateHUD() {
+            hudScore.textContent = score;
+            hudBest.textContent = bestScore;
+            hudLevel.textContent = level;
+        }
+
+        function spawnParticles(x, y, count = 7, color = '#ffffff') {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x,
+                    y,
+                    vx: -60 - Math.random() * 110,
+                    vy: (Math.random() - 0.5) * 110,
+                    size: 3 + Math.random() * 5,
+                    life: 0.35 + Math.random() * 0.3,
+                    maxLife: 0.65,
+                    color
+                });
+            }
+        }
+
+        function spawnObstacle(startX) {
+            // Alterna e varia entre facas e espetos
+            const type = Math.random() < 0.54 ? 'knife' : 'skewer';
+            // Abertura justa que fecha levemente conforme o nível sobe
+            const gap = Math.max(138, 168 - (level - 1) * 4);
+            const minTop = 78;
+            const maxTop = GAME_H - GROUND_H - gap - 78;
+            const gapY = minTop + Math.random() * Math.max(40, maxTop - minTop);
+
+            obstacles.push({
+                x: startX,
+                type,
+                width: type === 'knife' ? 68 : 42,
+                gapY,
+                gapH: gap,
+                passed: false
+            });
+        }
+
+        function flap() {
+            if (gameState !== 'PLAYING') return;
+            pig.vy = FLAP_IMPULSE;
+            pig.flapBoost = 1;
+            playFlapSound();
+            spawnParticles(pig.x - 16, pig.y + 6, 6, '#fff5fa');
+        }
+
+        function startGame() {
+            ensureAudio();
+            resetGame();
+            gameState = 'PLAYING';
+            startOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            gameoverOverlay.classList.add('hidden');
+            // Primeiro obstáculo com boa folga para o jogador se preparar
+            spawnObstacle(GAME_W + 180);
+            flap();
+        }
+
+        function togglePause() {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                pauseOverlay.classList.remove('hidden');
+                btnPause.textContent = '▶️';
+            } else if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                pauseOverlay.classList.add('hidden');
+                btnPause.textContent = '⏸️';
+                lastTimestamp = performance.now();
+            }
+        }
+
+        function triggerGameOver() {
+            if (gameState === 'GAMEOVER') return;
+            gameState = 'GAMEOVER';
+            shakeTimer = 0.25;
+            playHitSound();
+            spawnParticles(pig.x, pig.y, 16, '#ffd54f');
+
+            let isNewRecord = false;
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem(STORAGE_KEY, String(bestScore));
+                isNewRecord = true;
+            }
+
+            updateHUD();
+            finalScoreEl.textContent = score;
+            finalBestEl.textContent = bestScore;
+            finalLevelEl.textContent = level;
+            newRecordBadge.classList.toggle('hidden', !isNewRecord);
+
+            setTimeout(() => {
+                if (gameState === 'GAMEOVER') {
+                    gameoverOverlay.classList.remove('hidden');
+                }
+            }, 340);
+        }
+
+        function triggerLevelUp(newLevel) {
+            level = newLevel;
+            currentSpeed = Math.min(MAX_SPEED, BASE_SPEED + (level - 1) * SPEED_STEP);
+            levelBanner.active = true;
+            levelBanner.text = `VELOCIDADE +1!`;
+            levelBanner.subtext = `NÍVEL ${level} ALCANÇADO`;
+            levelBanner.timer = levelBanner.duration;
+            playLevelUpSound();
+            spawnParticles(pig.x, pig.y, 18, '#ffd54f');
+            updateHUD();
+        }
+
+        /* =====================================================================
+           COLISÃO JUSTA (CÍRCULO DO PORCO VS RETÂNGULOS REDUZIDOS)
+           ===================================================================== */
+        function circleIntersectsRect(cx, cy, cr, rx, ry, rw, rh) {
+            const closestX = Math.max(rx, Math.min(cx, rx + rw));
+            const closestY = Math.max(ry, Math.min(cy, ry + rh));
+            const dx = cx - closestX;
+            const dy = cy - closestY;
+            return (dx * dx + dy * dy) < (cr * cr);
+        }
+
+        function checkCollisions() {
+            // Teto e chão
+            if (pig.y + pig.radius >= GAME_H - GROUND_H) {
+                pig.y = GAME_H - GROUND_H - pig.radius;
+                return true;
+            }
+            if (pig.y - pig.radius <= 0) {
+                pig.y = pig.radius;
+                pig.vy = Math.max(0, pig.vy);
+            }
+
+            // Obstáculos (hitbox ligeiramente menor que o desenho para ser justa)
+            for (const obs of obstacles) {
+                const padX = obs.type === 'knife' ? 12 : 10;
+                const hitW = Math.max(14, obs.width - padX * 2);
+                const hitX = obs.x + (obs.width - hitW) / 2;
+
+                // Obstáculo superior
+                const topH = Math.max(0, obs.gapY - 6);
+                if (circleIntersectsRect(pig.x, pig.y, pig.radius - 2, hitX, 0, hitW, topH)) {
+                    return true;
+                }
+
+                // Obstáculo inferior
+                const botY = obs.gapY + obs.gapH + 6;
+                const botH = GAME_H - GROUND_H - botY;
+                if (circleIntersectsRect(pig.x, pig.y, pig.radius - 2, hitX, botY, hitW, botH)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /* =====================================================================
+           ATUALIZAÇÃO (UPDATE)
+           ===================================================================== */
+        function update(dt) {
+            fireTime += dt;
+
+            // Nuvens se movem suavemente mesmo no menu
+            for (const c of clouds) {
+                c.x -= c.speed * dt;
+                if (c.x < -140) {
+                    c.x = GAME_W + 120;
+                    c.y = 40 + Math.random() * 190;
+                }
+            }
+
+            // Brasas e faíscas subindo do fogo
+            for (const e of embers) {
+                e.x += e.vx * dt;
+                e.y += e.vy * dt;
+                e.alpha -= dt * 0.45;
+                if (e.alpha <= 0 || e.y < GAME_H - GROUND_H - 95 || e.x < -10) {
+                    e.x = Math.random() * (GAME_W + 60);
+                    e.y = GAME_H - GROUND_H + 10 + Math.random() * 25;
+                    e.vx = -20 - Math.random() * 45;
+                    e.vy = -40 - Math.random() * 70;
+                    e.size = 1.8 + Math.random() * 3.2;
+                    e.alpha = 0.65 + Math.random() * 0.35;
+                }
+            }
+
+            if (shakeTimer > 0) {
+                shakeTimer = Math.max(0, shakeTimer - dt);
+            }
+
+            // Partículas
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            if (gameState === 'MENU') {
+                // Flutuação suave na tela inicial
+                const t = performance.now() * 0.004;
+                pig.y = GAME_H * 0.45 + Math.sin(t) * 12;
+                pig.wingPhase += dt * 11;
+                pig.rotation = Math.sin(t) * 0.08;
+                groundOffset = (groundOffset + BASE_SPEED * 0.45 * dt) % 64;
+                return;
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            // Movimento do chão e colinas em paralaxe
+            groundOffset = (groundOffset + currentSpeed * dt) % 64;
+            for (const h of hills) {
+                h.x -= currentSpeed * 0.18 * dt;
+                if (h.x + h.w < -40) {
+                    h.x = GAME_W + 60;
+                }
+            }
+
+            // Física do porquinho
+            pig.vy += GRAVITY * dt;
+            pig.y += pig.vy * dt;
+
+            // Rotação dinâmica conforme sobe ou cai
+            const targetRot = Math.max(-0.48, Math.min(1.15, pig.vy / 520));
+            pig.rotation += (targetRot - pig.rotation) * Math.min(1, dt * 12);
+
+            // Animação das asas
+            pig.flapBoost = Math.max(0, pig.flapBoost - dt * 3.5);
+            pig.wingPhase += dt * (10 + pig.flapBoost * 18);
+
+            // Geração de novos obstáculos
+            const lastObs = obstacles[obstacles.length - 1];
+            if (!lastObs || lastObs.x < GAME_W - OBSTACLE_SPACING) {
+                spawnObstacle(GAME_W + 70);
+            }
+
+            // Atualização dos obstáculos e pontuação
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= currentSpeed * dt;
+
+                if (!obs.passed && obs.x + obs.width < pig.x) {
+                    obs.passed = true;
+                    score++;
+                    updateHUD();
+
+                    // A cada 20 obstáculos, sobe o nível e aumenta a velocidade
+                    if (score > 0 && score % 20 === 0) {
+                        triggerLevelUp(Math.floor(score / 20) + 1);
+                    } else {
+                        playScoreSound();
+                    }
+                }
+
+                if (obs.x + obs.width < -100) {
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            // Banner de nível
+            if (levelBanner.active) {
+                levelBanner.timer -= dt;
+                if (levelBanner.timer <= 0) {
+                    levelBanner.active = false;
+                }
+            }
+
+            // Colisões
+            if (checkCollisions()) {
+                triggerGameOver();
+            }
+        }
+
+        /* =====================================================================
+           DESENHO DO CENÁRIO (CÉU ROSA CLARO, NUVENS, SILHUETA E CHÃO DE FOGO)
+           ===================================================================== */
+        function drawBackground() {
+            // Degradê de céu rosa pastel bem mais claro e luminoso
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, GAME_H - GROUND_H);
+            skyGrad.addColorStop(0, '#fff0f5');
+            skyGrad.addColorStop(0.55, '#ffd6e5');
+            skyGrad.addColorStop(1, '#ffb8d0');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, GAME_W, GAME_H);
+
+            // Sol suave ao fundo
+            ctx.save();
+            const sunGrad = ctx.createRadialGradient(GAME_W * 0.78, 105, 10, GAME_W * 0.78, 105, 105);
+            sunGrad.addColorStop(0, 'rgba(255, 255, 240, 0.95)');
+            sunGrad.addColorStop(1, 'rgba(255, 255, 240, 0)');
+            ctx.fillStyle = sunGrad;
+            ctx.beginPath();
+            ctx.arc(GAME_W * 0.78, 105, 105, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Nuvens brancas suaves em paralaxe
+            for (const c of clouds) {
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.scale(c.scale, c.scale);
+                ctx.fillStyle = `rgba(255, 255, 255, ${c.alpha})`;
+                ctx.beginPath();
+                ctx.arc(0, 0, 26, 0, Math.PI * 2);
+                ctx.arc(24, -10, 32, 0, Math.PI * 2);
+                ctx.arc(54, -2, 25, 0, Math.PI * 2);
+                ctx.arc(26, 10, 24, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Silhueta suave ao fundo
+            ctx.fillStyle = 'rgba(244, 154, 188, 0.28)';
+            for (const h of hills) {
+                ctx.beginPath();
+                ctx.ellipse(h.x + h.w / 2, GAME_H - GROUND_H + 10, h.w / 2, h.h, 0, Math.PI, 0);
+                ctx.fill();
+            }
+        }
+
+        function drawFlameLayer(baseY, amplitude, wavelength, speed, color, phaseOffset) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, GAME_H);
+            ctx.lineTo(0, baseY);
+
+            const step = 18;
+            for (let x = 0; x <= GAME_W + step; x += step) {
+                const wave1 = Math.sin((x / wavelength) + fireTime * speed + phaseOffset) * amplitude;
+                const wave2 = Math.cos((x / (wavelength * 0.55)) - fireTime * (speed * 1.35) + phaseOffset) * (amplitude * 0.45);
+                const flicker = Math.sin((x * 0.08) + fireTime * 11 + phaseOffset) * 3;
+                const y = baseY + wave1 + wave2 + flicker;
+                ctx.lineTo(x, y);
+            }
+
+            ctx.lineTo(GAME_W, GAME_H);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawGround() {
+            const y = GAME_H - GROUND_H;
+
+            // Brilho quente (glow) subindo do fogo sobre o horizonte
+            const glowGrad = ctx.createLinearGradient(0, y - 55, 0, y + 15);
+            glowGrad.addColorStop(0, 'rgba(249, 115, 22, 0)');
+            glowGrad.addColorStop(0.55, 'rgba(249, 115, 22, 0.22)');
+            glowGrad.addColorStop(1, 'rgba(250, 204, 21, 0.45)');
+            ctx.fillStyle = glowGrad;
+            ctx.fillRect(0, y - 55, GAME_W, 70);
+
+            // Camada 1: Chamas traseiras em vermelho escuro (#b91c1c)
+            drawFlameLayer(y + 4, 13, 34, 6.2, '#b91c1c', 0);
+
+            // Camada 2: Chamas intermediárias em laranja vibrante (#f97316)
+            drawFlameLayer(y + 18, 11, 28, 7.8, '#f97316', 1.8);
+
+            // Camada 3: Chamas frontais em amarelo brilhante (#facc15)
+            drawFlameLayer(y + 36, 9, 22, 9.5, '#facc15', 3.4);
+
+            // Base incandescente na borda inferior
+            const baseGrad = ctx.createLinearGradient(0, GAME_H - 22, 0, GAME_H);
+            baseGrad.addColorStop(0, 'rgba(254, 240, 138, 0.35)');
+            baseGrad.addColorStop(1, 'rgba(254, 249, 195, 0.9)');
+            ctx.fillStyle = baseGrad;
+            ctx.fillRect(0, GAME_H - 22, GAME_W, 22);
+
+            // Faíscas e brasas subindo
+            for (const e of embers) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, Math.min(1, e.alpha));
+                ctx.fillStyle = e.y < y - 15 ? '#fde047' : '#fb923c';
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        /* =====================================================================
+           DESENHO DOS OBSTÁCULOS: FACAS DE CHEF E ESPETOS DE CHURRASCO
+           ===================================================================== */
+        function drawKnife(x, y, w, h, pointingDown) {
+            if (h <= 4) return;
+            ctx.save();
+            ctx.translate(x + w / 2, pointingDown ? y : y + h);
+            if (!pointingDown) ctx.scale(1, -1);
+
+            const handleH = Math.min(58, h * 0.32);
+            const bladeH = Math.max(10, h - handleH);
+            const handleW = 24;
+            const bladeW = w * 0.78;
+
+            // Cabo da faca (preto/grafite com rebites)
+            ctx.fillStyle = '#2d2429';
+            ctx.strokeStyle = '#140f12';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(-handleW / 2, 0, handleW, handleH, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Rebites metálicos no cabo
+            ctx.fillStyle = '#d7dde3';
+            const rivetCount = handleH > 38 ? 2 : 1;
+            for (let i = 0; i < rivetCount; i++) {
+                ctx.beginPath();
+                ctx.arc(0, handleH * (0.32 + i * 0.36), 3.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Virola metálica entre cabo e lâmina
+            ctx.fillStyle = '#9aa5b1';
+            ctx.fillRect(-handleW / 2 - 2, handleH - 5, handleW + 4, 8);
+
+            // Lâmina metálica com curvatura de faca de chef
+            const bladeGrad = ctx.createLinearGradient(-bladeW / 2, 0, bladeW / 2, 0);
+            bladeGrad.addColorStop(0, '#cfd8e3');
+            bladeGrad.addColorStop(0.45, '#f5f8fc');
+            bladeGrad.addColorStop(0.8, '#b0bec5');
+            bladeGrad.addColorStop(1, '#78909c');
+
+            ctx.fillStyle = bladeGrad;
+            ctx.strokeStyle = '#37474f';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-bladeW * 0.42, handleH);
+            ctx.lineTo(bladeW * 0.48, handleH);
+            ctx.quadraticCurveTo(bladeW * 0.46, handleH + bladeH * 0.72, -bladeW * 0.15, handleH + bladeH);
+            ctx.lineTo(-bladeW * 0.42, handleH + bladeH * 0.88);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Brilho do fio da lâmina
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bladeW * 0.34, handleH + 6);
+            ctx.quadraticCurveTo(bladeW * 0.32, handleH + bladeH * 0.68, -bladeW * 0.1, handleH + bladeH - 6);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawSkewer(x, y, w, h, pointingDown) {
+            if (h <= 4) return;
+            ctx.save();
+            ctx.translate(x + w / 2, pointingDown ? y : y + h);
+            if (!pointingDown) ctx.scale(1, -1);
+
+            const handleH = Math.min(62, h * 0.34);
+            const rodH = Math.max(12, h - handleH);
+            const handleW = 22;
+
+            // Cabo de madeira do espeto
+            const woodGrad = ctx.createLinearGradient(-handleW / 2, 0, handleW / 2, 0);
+            woodGrad.addColorStop(0, '#8d5524');
+            woodGrad.addColorStop(0.5, '#c68642');
+            woodGrad.addColorStop(1, '#6f3e16');
+
+            ctx.fillStyle = woodGrad;
+            ctx.strokeStyle = '#3e2009';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(-handleW / 2, 0, handleW, handleH, 7);
+            ctx.fill();
+            ctx.stroke();
+
+            // Anel metálico na base do espeto
+            ctx.fillStyle = '#b0bec5';
+            ctx.fillRect(-handleW / 2 - 2, handleH - 6, handleW + 4, 8);
+            ctx.strokeRect(-handleW / 2 - 2, handleH - 6, handleW + 4, 8);
+
+            // Haste metálica fina e pontiaguda
+            const rodW = 10;
+            const rodGrad = ctx.createLinearGradient(-rodW / 2, 0, rodW / 2, 0);
+            rodGrad.addColorStop(0, '#90a4ae');
+            rodGrad.addColorStop(0.5, '#ffffff');
+            rodGrad.addColorStop(1, '#607d8b');
+
+            ctx.fillStyle = rodGrad;
+            ctx.strokeStyle = '#37474f';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-rodW / 2, handleH);
+            ctx.lineTo(rodW / 2, handleH);
+            ctx.lineTo(rodW * 0.32, handleH + rodH - 22);
+            ctx.lineTo(0, handleH + rodH);
+            ctx.lineTo(-rodW * 0.32, handleH + rodH - 22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawObstacles() {
+            for (const obs of obstacles) {
+                const topH = obs.gapY;
+                const botY = obs.gapY + obs.gapH;
+                const botH = GAME_H - GROUND_H - botY;
+
+                if (obs.type === 'knife') {
+                    drawKnife(obs.x, 0, obs.width, topH, true);
+                    drawKnife(obs.x, botY, obs.width, botH, false);
+                } else {
+                    drawSkewer(obs.x, 0, obs.width, topH, true);
+                    drawSkewer(obs.x, botY, obs.width, botH, false);
+                }
+            }
+        }
+
+        /* =====================================================================
+           DESENHO DO PERSONAGEM (PORQUINHO CHEF VOADOR) E PARTÍCULAS
+           ===================================================================== */
+        function drawParticles() {
+            for (const p of particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawPig() {
+            ctx.save();
+            ctx.translate(pig.x, pig.y);
+            ctx.rotate(pig.rotation);
+
+            // Se o usuário configurou um SVG customizado e ele carregou, desenha o SVG
+            if (customPigReady && customPigImg) {
+                const size = 74;
+                ctx.drawImage(customPigImg, -size / 2, -size / 2, size, size);
+                ctx.restore();
+                return;
+            }
+
+            const wingAngle = Math.sin(pig.wingPhase) * 0.65;
+
+            // Rabinho enrolado
+            ctx.strokeStyle = '#d81b60';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-26, 2);
+            ctx.bezierCurveTo(-36, -4, -36, 10, -29, 9);
+            ctx.stroke();
+
+            // Asa traseira
+            ctx.save();
+            ctx.translate(-4, -8);
+            ctx.rotate(-0.35 - wingAngle * 0.7);
+            ctx.fillStyle = '#fff5f8';
+            ctx.strokeStyle = '#d88fa9';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(-6, -12, 13, 8, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Orelha traseira
+            ctx.fillStyle = '#f48fb1';
+            ctx.strokeStyle = '#5c1a33';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(-8, -18);
+            ctx.lineTo(-16, -30);
+            ctx.lineTo(-2, -23);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Corpo rechonchudo do porquinho
+            const bodyGrad = ctx.createRadialGradient(-4, -6, 6, 0, 0, 30);
+            bodyGrad.addColorStop(0, '#ffc1d6');
+            bodyGrad.addColorStop(0.7, '#ff8fb8');
+            bodyGrad.addColorStop(1, '#f06292');
+            ctx.fillStyle = bodyGrad;
+            ctx.strokeStyle = '#5c1a33';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 27, 23, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Orelha frontal
+            ctx.fillStyle = '#ff9ec2';
+            ctx.beginPath();
+            ctx.moveTo(2, -17);
+            ctx.lineTo(-4, -29);
+            ctx.lineTo(10, -21);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Chapéu de cozinheiro (Toque)
+            ctx.save();
+            ctx.translate(1, -20);
+            ctx.rotate(-0.12);
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#5c1a33';
+            ctx.lineWidth = 2.3;
+
+            // Parte fofa do chapéu
+            ctx.beginPath();
+            ctx.arc(-9, -12, 9, 0, Math.PI * 2);
+            ctx.arc(0, -16, 11, 0, Math.PI * 2);
+            ctx.arc(10, -11, 8.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Faixa da base do chapéu
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.roundRect(-13, -10, 26, 11, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Detalhe rosa na faixa
+            ctx.fillStyle = '#ff4d8d';
+            ctx.fillRect(-11, -3, 22, 2.5);
+            ctx.restore();
+
+            // Olho expressivo
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#5c1a33';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(12, -4, 6.5, 7.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#2b1620';
+            ctx.beginPath();
+            ctx.arc(14, -4, 3.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(15, -5.5, 1.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bochecha rosada
+            ctx.fillStyle = 'rgba(233, 30, 99, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(8, 7, 6, 3.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Focinho
+            ctx.fillStyle = '#ff6f9f';
+            ctx.strokeStyle = '#5c1a33';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(24, 3, 9.5, 7.2, 0.08, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Narinas
+            ctx.fillStyle = '#5c1a33';
+            ctx.beginPath();
+            ctx.ellipse(22, 3, 1.8, 2.8, 0, 0, Math.PI * 2);
+            ctx.ellipse(27, 3, 1.8, 2.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sorriso
+            ctx.strokeStyle = '#5c1a33';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(16, 8, 5, 0.15, Math.PI * 0.72);
+            ctx.stroke();
+
+            // Asa frontal animada
+            ctx.save();
+            ctx.translate(-5, 3);
+            ctx.rotate(wingAngle);
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#5c1a33';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(-6, 4, 15, 9, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        function drawLevelBanner() {
+            if (!levelBanner.active) return;
+            const progress = 1 - (levelBanner.timer / levelBanner.duration);
+            const alpha = progress < 0.15 ? progress / 0.15 : (progress > 0.8 ? (1 - progress) / 0.2 : 1);
+            const yOffset = Math.sin(progress * Math.PI) * -12;
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+            ctx.translate(GAME_W / 2, 115 + yOffset);
+
+            // Placa do banner
+            ctx.fillStyle = 'rgba(43, 22, 32, 0.86)';
+            ctx.strokeStyle = '#ffd54f';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.roundRect(-170, -34, 340, 68, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffd54f';
+            ctx.font = '900 24px "Trebuchet MS", sans-serif';
+            ctx.fillText(`⚡ ${levelBanner.text}`, 0, -4);
+
+            ctx.fillStyle = '#fff5f8';
+            ctx.font = '700 14px "Trebuchet MS", sans-serif';
+            ctx.fillText(levelBanner.subtext, 0, 20);
+            ctx.restore();
+        }
+
+        /* =====================================================================
+           RENDERIZAÇÃO E LOOP PRINCIPAL
+           ===================================================================== */
+        function render() {
+            ctx.save();
+
+            // Leve tremor de tela ao colidir
+            if (shakeTimer > 0) {
+                const intensity = shakeTimer * 24;
+                ctx.translate((Math.random() - 0.5) * intensity, (Math.random() - 0.5) * intensity);
+            }
+
+            drawBackground();
+            drawObstacles();
+            drawParticles();
+            drawGround();
+            drawPig();
+            drawLevelBanner();
+
+            ctx.restore();
+        }
+
+        function gameLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            update(dt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        /* =====================================================================
+           CONTROLES (PC + SMARTPHONE) E ORIENTAÇÃO
+           ===================================================================== */
+        function handleActionInput(e) {
+            if (gameState === 'PLAYING') {
+                if (e && e.cancelable) e.preventDefault();
+                flap();
+            }
+        }
+
+        // Toque/Clique instantâneo no canvas
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            handleActionInput(e);
+        });
+
+        // Teclado no PC
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                e.preventDefault();
+                if (gameState === 'PLAYING') {
+                    flap();
+                } else if (gameState === 'MENU' || gameState === 'GAMEOVER') {
+                    startGame();
+                }
+            } else if (e.code === 'KeyP' || e.code === 'Escape') {
+                if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+                    togglePause();
+                }
+            }
+        });
+
+        // Botões da interface
+        btnStart.addEventListener('click', startGame);
+        btnRestart.addEventListener('click', startGame);
+        btnRestartPause.addEventListener('click', startGame);
+        btnResume.addEventListener('click', togglePause);
+        btnPause.addEventListener('click', () => {
+            if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+                togglePause();
+            }
+        });
+
+        btnSound.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playFlapSound();
+        });
+
+        btnFullscreen.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                (gameShell.requestFullscreen || document.documentElement.requestFullscreen)?.call(gameShell).catch(() => { });
+            } else {
+                document.exitFullscreen?.().catch(() => { });
+            }
+        });
+
+        // Aviso de rotação para celular em modo retrato (em pé)
+        function checkOrientation() {
+            const isSmallDevice = Math.min(window.innerWidth, window.innerHeight) <= 760;
+            const isPortrait = window.innerHeight > window.innerWidth;
+            const shouldShow = isSmallDevice && isPortrait && !ignoreRotateWarning;
+            rotateOverlay.classList.toggle('visible', shouldShow);
+        }
+
+        btnIgnoreRotate.addEventListener('click', () => {
+            ignoreRotateWarning = true;
+            rotateOverlay.classList.remove('visible');
+        });
+
+        window.addEventListener('resize', checkOrientation);
+        window.addEventListener('orientationchange', checkOrientation);
+
+        // Inicialização
+        window.onload = function () {
+            canvas.width = GAME_W;
+            canvas.height = GAME_H;
+            initScenery();
+            resetGame();
+            checkOrientation();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+
+</html>
