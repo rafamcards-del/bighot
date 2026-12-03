@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -7,7 +8,9 @@
     <!-- Fontes divertidas estilo arcade/cartoon -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap"
+        rel="stylesheet">
     <style>
         /* =========================================================
            ESTILOS GERAIS E TEMA ARCADE CARTOON
@@ -32,7 +35,8 @@
             -webkit-user-select: none;
         }
 
-        html, body {
+        html,
+        body {
             width: 100%;
             height: 100%;
             overflow: hidden;
@@ -121,8 +125,13 @@
         }
 
         @keyframes pulseCombo {
-            from { transform: scale(1); }
-            to { transform: scale(1.06); }
+            from {
+                transform: scale(1);
+            }
+
+            to {
+                transform: scale(1.06);
+            }
         }
 
         .stars-container {
@@ -288,8 +297,15 @@
         }
 
         @keyframes popIn {
-            from { opacity: 0; transform: scale(0.88) translateY(14px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
+            from {
+                opacity: 0;
+                transform: scale(0.88) translateY(14px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
         }
 
         .game-title {
@@ -505,6 +521,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="game-shell">
         <!-- =====================================================
@@ -561,22 +578,27 @@
                         <ul>
                             <li>
                                 <span class="ico">🎯</span>
-                                <span><strong>Segure</strong> o clique do mouse, o toque na tela ou a tecla <strong>ESPAÇO</strong> para puxar a catapulta e carregar a força.</span>
+                                <span><strong>Segure</strong> o clique do mouse, o toque na tela ou a tecla
+                                    <strong>ESPAÇO</strong> para puxar a catapulta e carregar a força.</span>
                             </li>
                             <li>
                                 <span class="ico">🚀</span>
-                                <span><strong>Solte</strong> para disparar o cachorro-quente — ou encha até <strong>100%</strong> para um disparo automático com <strong>FORÇA MÁXIMA</strong>!</span>
+                                <span><strong>Solte</strong> para disparar o cachorro-quente — ou encha até
+                                    <strong>100%</strong> para um disparo automático com <strong>FORÇA
+                                        MÁXIMA</strong>!</span>
                             </li>
                             <li>
                                 <span class="ico">⚠️</span>
-                                <span>Evite acertar casas sem pedido ou com placa <strong>NÃO</strong>, não deixe entregas passarem e <strong>não desperdice cachorros-quentes</strong> no chão ou fora da tela — cada erro custa 1 das suas <strong>5 estrelas</strong>!</span>
+                                <span>Evite acertar casas sem pedido ou com placa <strong>NÃO</strong>, não deixe
+                                    entregas passarem e <strong>não desperdice cachorros-quentes</strong> no chão ou
+                                    fora da tela — cada erro custa 1 das suas <strong>5 estrelas</strong>!</span>
                             </li>
                         </ul>
                     </div>
 
                     <div class="modal-actions">
                         <button class="arcade-btn btn-green btn-lg" id="btnStart">▶ COMEÇAR ENTREGAS</button>
-                        <a href="minigames.html" class="arcade-btn btn-back">⬅️ VOLTAR</a>
+                        <a href="../minigames.html" class="arcade-btn btn-back">⬅️ VOLTAR</a>
                     </div>
                 </div>
             </section>
@@ -617,7 +639,7 @@
 
                     <div class="modal-actions">
                         <button class="arcade-btn btn-green btn-lg" id="btnPlayAgain">🔄 JOGAR NOVAMENTE</button>
-                        <a href="minigames.html" class="arcade-btn btn-back">⬅️ VOLTAR</a>
+                        <a href="../minigames.html" class="arcade-btn btn-back">⬅️ VOLTAR</a>
                     </div>
                 </div>
             </section>
@@ -731,7 +753,7 @@
                         osc.start();
                         this.chargeOsc = osc;
                         this.chargeGain = gain;
-                    } catch (e) {}
+                    } catch (e) { }
                 }
 
                 updateCharge(powerRatio) {
@@ -739,7 +761,7 @@
                     try {
                         const targetFreq = 160 + powerRatio * 340;
                         this.chargeOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.03);
-                    } catch (e) {}
+                    } catch (e) { }
                 }
 
                 stopCharge() {
@@ -753,7 +775,7 @@
                             this.chargeGain.disconnect();
                             this.chargeGain = null;
                         }
-                    } catch (e) {}
+                    } catch (e) { }
                 }
 
                 // Som elástico "boing" ao disparar o cachorro-quente
@@ -794,7 +816,7 @@
                             popOsc.start(now);
                             popOsc.stop(now + 0.12);
                         }
-                    } catch (e) {}
+                    } catch (e) { }
                 }
 
                 // Som alegre de entrega concluída (sobe o tom conforme o combo)
@@ -819,7 +841,7 @@
                             osc.start(t);
                             osc.stop(t + 0.24);
                         });
-                    } catch (e) {}
+                    } catch (e) { }
                 }
 
                 // Som de impacto/splat (chão ou casa errada)
@@ -840,7 +862,7 @@
                         gain.connect(this.ctx.destination);
                         osc.start(now);
                         osc.stop(now + 0.21);
-                    } catch (e) {}
+                    } catch (e) { }
                 }
 
                 // Som de entrega perdida / erro fora da tela
@@ -861,7 +883,7 @@
                         gain.connect(this.ctx.destination);
                         osc.start(now);
                         osc.stop(now + 0.29);
-                    } catch (e) {}
+                    } catch (e) { }
                 }
 
                 // Jingle de Game Over
@@ -886,7 +908,7 @@
                             osc.start(t);
                             osc.stop(t + 0.32);
                         });
-                    } catch (e) {}
+                    } catch (e) { }
                 }
             }
 
@@ -990,7 +1012,7 @@
             function saveBestScore(val) {
                 try {
                     localStorage.setItem(STORAGE_KEY, String(val));
-                } catch (e) {}
+                } catch (e) { }
             }
 
             // ---------------------------------------------------------
@@ -2704,4 +2726,5 @@
         })();
     </script>
 </body>
+
 </html>

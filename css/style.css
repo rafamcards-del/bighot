@@ -1,0 +1,104 @@
+/* Fontes de destaque */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: "Spicy Rice", cursive;
+}
+
+/* Sombra do texto/logo no cabeçalho */
+.logo-shadow {
+  text-shadow:
+    1px 1px 0px #ff007f,
+    -1px -1px 0px #fff;
+}
+
+/* Fundo de listras verticais */
+.bg-stripes {
+  background: repeating-linear-gradient(
+    to right,
+    #ff007f,
+    #ff007f 40px,
+    #ffb6c1 40px,
+    #ffb6c1 80px
+  );
+}
+
+/* Animação do mascote */
+.mascot-anim {
+  transition: all 0.3s ease;
+}
+
+.mascot-anim:hover {
+  transform: scale(1.15) rotate(10deg);
+  cursor: pointer;
+}
+
+.bounce-custom {
+  animation: bounceCustom 2s infinite;
+}
+
+@keyframes bounceCustom {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-15px);
+  }
+}
+
+/* Mapa */
+.map-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Toast de notificação */
+#toast {
+  visibility: hidden;
+  min-width: 250px;
+  background-color: #333;
+  color: #fff;
+  text-align: center;
+  border-radius: 8px;
+  padding: 16px;
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%);
+  font-size: 17px;
+  opacity: 0;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s,
+    bottom 0.5s;
+}
+
+#toast.show {
+  visibility: visible;
+  opacity: 1;
+  bottom: 50px;
+}
+
+/* Scrollbar customizada do Chat */
+.chat-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: #ffb6c1;
+  border-radius: 3px;
+}
+
+/* Delays do indicador de digitação do Chat */
+.typing-delay-1 {
+  animation-delay: 0.2s;
+}
+
+.typing-delay-2 {
+  animation-delay: 0.4s;
+}
