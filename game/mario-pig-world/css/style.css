@@ -1,0 +1,427 @@
+/* Reset e estilos globais */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body {
+  background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
+  color: #ffffff;
+  font-family: "Press Start 2P", "Courier New", monospace;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  overflow-x: hidden;
+  touch-action: manipulation;
+}
+
+/* Container principal do gabinete arcade */
+.arcade-wrapper {
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Barra superior com título e botões utilitários */
+.top-bar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 3px solid #334155;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.game-brand {
+  font-size: clamp(11px, 2.2vw, 15px);
+  color: #facc15;
+  text-shadow: 2px 2px 0 #b91c1c;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.top-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Botões estilizados retrô */
+.retro-btn {
+  font-family: "Press Start 2P", monospace;
+  font-size: 10px;
+  padding: 9px 12px;
+  color: #fff;
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  border: 2px solid #93c5fd;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow:
+    0 4px 0 #1e3a8a,
+    0 6px 12px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.retro-btn:hover {
+  filter: brightness(1.12);
+}
+
+.retro-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1e3a8a;
+}
+
+.retro-btn.btn-green {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  border-color: #86efac;
+  box-shadow:
+    0 4px 0 #14532d,
+    0 6px 12px rgba(0, 0, 0, 0.35);
+}
+
+.retro-btn.btn-green:active {
+  box-shadow: 0 1px 0 #14532d;
+}
+
+.retro-btn.btn-red {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-color: #fca5a5;
+  box-shadow:
+    0 4px 0 #7f1d1d,
+    0 6px 12px rgba(0, 0, 0, 0.35);
+}
+
+.retro-btn.btn-red:active {
+  box-shadow: 0 1px 0 #7f1d1d;
+}
+
+.retro-btn.btn-amber {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  border-color: #fde68a;
+  box-shadow:
+    0 4px 0 #78350f,
+    0 6px 12px rgba(0, 0, 0, 0.35);
+}
+
+.retro-btn.btn-amber:active {
+  box-shadow: 0 1px 0 #78350f;
+}
+
+.retro-btn.btn-large {
+  font-size: clamp(12px, 2.5vw, 15px);
+  padding: 14px 26px;
+  border-radius: 12px;
+}
+
+/* Moldura da tela do jogo */
+.screen-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  background: #000;
+  border: 4px solid #475569;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 2px #0f172a;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* HUD clássico sobreposto no topo da tela */
+.hud-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 16px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.hud-label {
+  font-size: clamp(7px, 1.3vw, 10px);
+  color: #cbd5e1;
+}
+
+.hud-value {
+  font-size: clamp(9px, 1.7vw, 14px);
+  color: #ffffff;
+}
+
+.hud-value.coins {
+  color: #facc15;
+}
+
+.hud-value.lives {
+  color: #4ade80;
+}
+
+.hud-value.time-low {
+  color: #f87171;
+  animation: blink 0.5s infinite;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Overlays de telas (Início, Pausa, Transição, Game Over, Vitória) */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 13, 22, 0.86);
+  backdrop-filter: blur(3px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  text-align: center;
+  z-index: 10;
+  transition: opacity 0.25s ease;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-card {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 3px solid #facc15;
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 28px);
+  max-width: 580px;
+  width: 100%;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.overlay-title {
+  font-size: clamp(16px, 3.6vw, 28px);
+  color: #facc15;
+  text-shadow: 3px 3px 0 #b91c1c;
+  line-height: 1.35;
+}
+
+.overlay-subtitle {
+  font-size: clamp(9px, 1.6vw, 12px);
+  color: #e2e8f0;
+  line-height: 1.7;
+}
+
+.controls-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 2px solid #334155;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: left;
+}
+
+.control-row {
+  font-size: clamp(7px, 1.3vw, 10px);
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+.key-badge {
+  display: inline-block;
+  background: #334155;
+  color: #fde047;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border-bottom: 2px solid #0f172a;
+  margin-right: 4px;
+}
+
+.stats-box {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid #334155;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: clamp(9px, 1.6vw, 12px);
+  color: #fde047;
+}
+
+/* Caixa de prévia do herói na tela inicial */
+.hero-preview-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, #38bdf8 0%, #1d4ed8 100%);
+  border: 3px solid #facc15;
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow:
+    inset 0 0 12px rgba(0, 0, 0, 0.35),
+    0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+#heroPreviewCanvas {
+  width: 84px;
+  height: 84px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Controles Virtuais Touch (abaixo do canvas) */
+.touch-controls {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 3px solid #334155;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.touch-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.touch-btn {
+  width: clamp(50px, 12vw, 66px);
+  height: clamp(50px, 12vw, 66px);
+  border-radius: 16px;
+  border: 3px solid #64748b;
+  background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+  color: #fff;
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(8px, 1.9vw, 11px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #0f172a;
+  touch-action: none;
+  transition:
+    transform 0.05s ease,
+    background 0.1s ease;
+}
+
+.touch-btn.active,
+.touch-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #0f172a;
+  filter: brightness(1.25);
+}
+
+.touch-btn.btn-run {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  border-color: #fde68a;
+  border-radius: 50%;
+  box-shadow: 0 5px 0 #78350f;
+}
+
+.touch-btn.btn-fire {
+  background: linear-gradient(180deg, #f97316 0%, #c2410c 100%);
+  border-color: #fed7aa;
+  border-radius: 50%;
+  box-shadow: 0 5px 0 #7c2d12;
+}
+
+.touch-btn.btn-jump {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-color: #fca5a5;
+  border-radius: 50%;
+  box-shadow: 0 5px 0 #7f1d1d;
+}
+
+.touch-hint {
+  font-size: 9px;
+  color: #94a3b8;
+  text-align: center;
+  line-height: 1.5;
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .touch-hint {
+    display: block;
+  }
+}
+
+@media (max-width: 560px) {
+  .controls-grid {
+    grid-template-columns: 1fr;
+  }
+  .top-bar {
+    justify-content: center;
+  }
+  .hud-bar {
+    padding: 6px 8px;
+  }
+}
