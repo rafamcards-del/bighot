@@ -1495,6 +1495,14 @@
       }
     }
 
+    .diet-share-label {
+      width: 100%;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
     /* Respeita quem prefere menos movimento */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1938,6 +1946,12 @@
           <button type="button" class="btn-secondary" id="btn-copiar-plano">Copiar plano (WhatsApp/Keep)</button>
           <button type="button" class="btn-secondary" id="btn-imprimir-plano">Imprimir / salvar em PDF</button>
           <button type="button" class="btn-secondary" id="btn-exportar-excel">Exportar para Excel (.xlsx)</button>
+          <span class="diet-share-label">Enviar o plano:</span>
+          <button type="button" class="btn-secondary" id="btn-enviar-gmail">Gmail</button>
+          <button type="button" class="btn-secondary" id="btn-enviar-outlook">Outlook</button>
+          <button type="button" class="btn-secondary" id="btn-enviar-whatsapp">WhatsApp</button>
+          <button type="button" class="btn-secondary" id="btn-enviar-arquivo">Compartilhar .xlsx</button>
+          <button type="button" class="btn-secondary" id="btn-enviar-drive">Google Drive</button>
         </div>
         <p id="diet-status" class="diet-status no-print" role="status"></p>
       </div>
@@ -2736,9 +2750,6 @@
       return { p: a.p * f, c: a.c * f, gord: a.gord * f, k: kcalDe(a) * f };
     };
 
-    const melhorPor = (lista, pontuacao) =>
-      lista.reduce((melhor, x) => (pontuacao(x) > pontuacao(melhor) ? x : melhor));
-
     const somarMacros = lista =>
       lista.reduce((s, m) => ({ p: s.p + m.p, c: s.c + m.c, gord: s.gord + m.gord, k: s.k + m.k }),
         { p: 0, c: 0, gord: 0, k: 0 });
@@ -2746,8 +2757,9 @@
     /**
      * Monta uma refeição escolhendo, entre as combinações válidas, a que mais se
      * aproxima da meta de proteína, carboidrato e gordura. Cada alimento usa só
-     * porções múltiplas do passo e dentro de mín./máx. Vegetais entram como
-     * porção fixa (legumes) ou livre (folhas) e não participam da busca.
+     * porções múltiplas do passo e dentro de mín./máx. Carboidratos podem ser
+     * combinados em pares (ex.: arroz + feijão) dividindo a meta entre os dois.
+     * Vegetais entram como porção fixa (legumes) ou livre (folhas) e não entram na busca.
      */
     function montarRefeicao(slot, alvo, selecionados) {
       const naRefeicao = a => a.tags.includes(slot.tag);
@@ -2768,25 +2780,43 @@
       }
       const base = soma(itens.map(i => i.m));
 
-      // Grade de porções válidas por alimento (no máximo 20 valores, para manter a busca rápida)
-      const grade = a => {
+      // Grade de porções válidas por alimento, com no máximo `limite` valores
+      const grade = (a, limite) => {
         const todos = [];
         for (let g = a.min; g <= a.max + 1e-9; g += a.passo) todos.push(Math.round(g * 1000) / 1000);
-        if (todos.length <= 20) return todos;
-        const salto = Math.ceil(todos.length / 20);
+        if (todos.length <= limite) return todos;
+        const salto = Math.ceil(todos.length / limite);
         return todos.filter((_, i) => i % salto === 0 || i === todos.length - 1);
       };
-      const opcoes = lista => {
-        const opcoesLista = [null];
-        for (const a of lista) for (const g of grade(a)) opcoesLista.push({ a, g, m: macrosDe(a, g) });
-        return opcoesLista;
+
+      // Cada opção é um conjunto de itens (ou null, quando o grupo não entra na refeição)
+      const opcoes = (lista, aceitaPar) => {
+        const lista_ = [null];
+        const umItem = (a, g) => ({ itens: [{ alimento: a, g, m: macrosDe(a, g) }] });
+        for (const a of lista) for (const g of grade(a, 20)) lista_.push(umItem(a, g));
+        if (aceitaPar) {
+          for (let i = 0; i < lista.length; i++) {
+            for (let j = i + 1; j < lista.length; j++) {
+              for (const g1 of grade(lista[i], 10)) {
+                for (const g2 of grade(lista[j], 10)) {
+                  lista_.push({ itens: [
+                    { alimento: lista[i], g: g1, m: macrosDe(lista[i], g1) },
+                    { alimento: lista[j], g: g2, m: macrosDe(lista[j], g2) }
+                  ] });
+                }
+              }
+            }
+          }
+        }
+        for (const o of lista_) if (o) o.m = soma(o.itens.map(x => x.m));
+        return lista_;
       };
 
+      const proteinas = candidatos('proteina');
       let carboidratos = candidatos('carboidrato');
       if (!carboidratos.length && (slot.tag === 'cafe' || slot.tag === 'lanche')) {
         carboidratos = candidatos('fruta');
       }
-      const proteinas = candidatos('proteina');
       const gorduras = candidatos('gordura');
 
       if (!proteinas.length) faltas.push('proteína');
@@ -2796,28 +2826,22 @@
       const alvoR = { p: alvo.p - base.p, c: alvo.c - base.c, gord: alvo.gord - base.gord };
       const escala = { p: Math.max(alvo.p, 5), c: Math.max(alvo.c, 5), gord: Math.max(alvo.gord, 3) };
 
-      const OP = opcoes(proteinas);
-      const OC = opcoes(carboidratos);
-      const OG = opcoes(gorduras);
+      const OP = opcoes(proteinas, false);
+      const OC = opcoes(carboidratos, carboidratos.length >= 2);
+      const OG = opcoes(gorduras, false);
 
       let melhor = null;
       let melhorErro = Infinity;
       for (const P of OP) {
-        const pp = P ? P.m.p : 0;
-        const pc = P ? P.m.c : 0;
-        const pg = P ? P.m.gord : 0;
+        const mp = P ? P.m : { p: 0, c: 0, gord: 0 };
         for (const C of OC) {
-          const cp = C ? C.m.p : 0;
-          const cc = C ? C.m.c : 0;
-          const cg = C ? C.m.gord : 0;
+          const mc = C ? C.m : { p: 0, c: 0, gord: 0 };
           for (const G of OG) {
-            const gp = G ? G.m.p : 0;
-            const gc = G ? G.m.c : 0;
-            const gg = G ? G.m.gord : 0;
-            const dp = (pp + cp + gp) - alvoR.p;
-            const dc = (pc + cc + gc) - alvoR.c;
-            const dg = (pg + cg + gg) - alvoR.gord;
-            const numItens = (P ? 1 : 0) + (C ? 1 : 0) + (G ? 1 : 0);
+            const mg = G ? G.m : { p: 0, c: 0, gord: 0 };
+            const dp = (mp.p + mc.p + mg.p) - alvoR.p;
+            const dc = (mp.c + mc.c + mg.c) - alvoR.c;
+            const dg = (mp.gord + mc.gord + mg.gord) - alvoR.gord;
+            const numItens = (P ? P.itens.length : 0) + (C ? C.itens.length : 0) + (G ? G.itens.length : 0);
             const erro = (dp / escala.p) ** 2 + (dc / escala.c) ** 2 + (dg / escala.gord) ** 2 + numItens * 0.0005;
             if (erro < melhorErro) {
               melhorErro = erro;
@@ -2829,7 +2853,7 @@
 
       if (melhor) {
         for (const x of melhor) {
-          if (x) itens.push({ alimento: x.a, g: x.g, m: x.m });
+          if (x) itens.push(...x.itens);
         }
       }
 
@@ -3062,6 +3086,7 @@
       planoAtual = gerarPlanoDieta(ultimoResultado, refeicoesEscolhidas(), ids);
       saida.innerHTML = htmlDoPlano(planoAtual);
       exportacoes.hidden = false;
+      carregarSheetJS().catch(() => {});
       mostrarStatusDieta('');
     }
 
@@ -3103,24 +3128,20 @@
       });
     }
 
-    async function exportarExcel() {
-      if (!planoAtual) return;
-      mostrarStatusDieta('Preparando a planilha...');
+    /** Cria a planilha do plano em memória. Retorna null se a biblioteca não carregar. */
+    async function prepararPlanilha() {
       let XL;
       try {
         XL = await carregarSheetJS();
       } catch (_) {
-        mostrarStatusDieta('Não foi possível carregar o gerador de planilhas. Verifique a conexão com a internet e tente de novo.');
-        return;
+        return null;
       }
-
-      const linhas = tabelaDoPlano(planoAtual);
-      const ws = XL.utils.aoa_to_sheet(linhas);
+      const ws = XL.utils.aoa_to_sheet(tabelaDoPlano(planoAtual));
       ws['!cols'] = [
         { wch: 16 }, { wch: 44 }, { wch: 14 }, { wch: 24 },
         { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 10 }
       ];
-      // Formato numérico: uma casa decimal para macros, inteiro para gramas e kcal
+      // Formato numérico: uma casa decimal para macros, inteiro para kcal
       const range = XL.utils.decode_range(ws['!ref']);
       for (let r = 1; r <= range.e.r; r++) {
         for (let c = 4; c <= 7; c++) {
@@ -3128,11 +3149,86 @@
           if (cell && typeof cell.v === 'number') cell.z = c === 7 ? '0' : '0.0';
         }
       }
-
       const wb = XL.utils.book_new();
       XL.utils.book_append_sheet(wb, ws, 'Plano alimentar');
-      XL.writeFile(wb, 'plano-alimentar.xlsx');
-      mostrarStatusDieta('Planilha plano-alimentar.xlsx gerada.');
+      return { XL, wb };
+    }
+
+    const NOME_ARQUIVO = 'plano-alimentar.xlsx';
+    const ASSUNTO_PLANO = 'Plano alimentar';
+    const MSG_SEM_BIBLIOTECA = 'Não foi possível carregar o gerador de planilhas. Verifique a conexão com a internet e tente de novo.';
+
+    async function exportarExcel() {
+      if (!planoAtual) return;
+      mostrarStatusDieta('Preparando a planilha...');
+      const pl = await prepararPlanilha();
+      if (!pl) {
+        mostrarStatusDieta(MSG_SEM_BIBLIOTECA);
+        return;
+      }
+      pl.XL.writeFile(pl.wb, NOME_ARQUIVO);
+      mostrarStatusDieta('Planilha ' + NOME_ARQUIVO + ' gerada.');
+    }
+
+    /* ---------- Envio do plano ----------
+       E-mail e WhatsApp recebem o texto do plano (não anexam arquivo).
+       Anexar a planilha só é possível pelo compartilhamento do sistema. */
+    const textoSemFormatacao = plano => textoDoPlano(plano).replace(/\*/g, '');
+
+    function enviarGmail() {
+      if (!planoAtual) return;
+      window.open('https://mail.google.com/mail/?view=cm&fs=1' +
+        '&su=' + encodeURIComponent(ASSUNTO_PLANO) +
+        '&body=' + encodeURIComponent(textoSemFormatacao(planoAtual)), '_blank', 'noopener');
+      mostrarStatusDieta('Gmail aberto com o plano no corpo da mensagem. Para anexar a planilha, use "Compartilhar .xlsx" ou baixe e anexe.');
+    }
+
+    function enviarOutlook() {
+      if (!planoAtual) return;
+      window.open('https://outlook.live.com/mail/0/deeplink/compose?subject=' +
+        encodeURIComponent(ASSUNTO_PLANO) +
+        '&body=' + encodeURIComponent(textoSemFormatacao(planoAtual)), '_blank', 'noopener');
+      mostrarStatusDieta('Outlook aberto com o plano no corpo da mensagem. Para anexar a planilha, use "Compartilhar .xlsx" ou baixe e anexe.');
+    }
+
+    function enviarWhatsApp() {
+      if (!planoAtual) return;
+      window.open('https://wa.me/?text=' + encodeURIComponent(textoDoPlano(planoAtual)), '_blank', 'noopener');
+    }
+
+    async function abrirDrive() {
+      if (!planoAtual) return;
+      // Abre a aba antes de qualquer espera, para o navegador não bloquear a janela
+      window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener');
+      await exportarExcel();
+      mostrarStatusDieta('O Drive foi aberto. Arraste o arquivo ' + NOME_ARQUIVO + ' que acabou de baixar para a pasta que quiser, ou use Novo > Envio de arquivo.');
+    }
+
+    async function compartilharArquivo() {
+      if (!planoAtual) return;
+      if (!navigator.share) {
+        mostrarStatusDieta('Este navegador não oferece compartilhamento de arquivos. Use "Exportar para Excel (.xlsx)" e anexe o arquivo manualmente.');
+        return;
+      }
+      mostrarStatusDieta('Preparando a planilha...');
+      const pl = await prepararPlanilha();
+      if (!pl) {
+        mostrarStatusDieta(MSG_SEM_BIBLIOTECA);
+        return;
+      }
+      const dados = pl.XL.write(pl.wb, { bookType: 'xlsx', type: 'array' });
+      const arquivo = new File([dados], NOME_ARQUIVO,
+        { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      if (navigator.canShare && !navigator.canShare({ files: [arquivo] })) {
+        mostrarStatusDieta('Este navegador não consegue anexar arquivos. Use "Exportar para Excel (.xlsx)" e anexe manualmente.');
+        return;
+      }
+      try {
+        await navigator.share({ files: [arquivo], title: ASSUNTO_PLANO, text: ASSUNTO_PLANO });
+        mostrarStatusDieta('Plano compartilhado.');
+      } catch (err) {
+        mostrarStatusDieta(err.name === 'AbortError' ? '' : 'Não foi possível compartilhar o arquivo.');
+      }
     }
 
     /* ---------- Modo avançado ---------- */
@@ -3307,6 +3403,12 @@
       document.getElementById('btn-copiar-plano').addEventListener('click', copiarPlano);
       document.getElementById('btn-imprimir-plano').addEventListener('click', () => window.print());
       document.getElementById('btn-exportar-excel').addEventListener('click', exportarExcel);
+      document.getElementById('btn-enviar-gmail').addEventListener('click', enviarGmail);
+      document.getElementById('btn-enviar-outlook').addEventListener('click', enviarOutlook);
+      document.getElementById('btn-enviar-whatsapp').addEventListener('click', enviarWhatsApp);
+      document.getElementById('btn-enviar-arquivo').addEventListener('click', compartilharArquivo);
+      document.getElementById('btn-enviar-drive').addEventListener('click', abrirDrive);
+      if (!navigator.share) document.getElementById('btn-enviar-arquivo').style.display = 'none';
 
       // Mudar refeições ou alimentos atualiza o plano, se ele já estiver visível
       document.getElementById('diet-block').addEventListener('change', () => {
