@@ -1585,7 +1585,7 @@
 </head>
 <body>
   <!-- Aviso de orientação (aparece a cada entrada na página) -->
-  <div id="aviso-saude" class="aviso-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="aviso-titulo" aria-describedby="aviso-texto">
+  <div id="aviso-saude" class="aviso-overlay no-print" hidden role="dialog" aria-modal="true" aria-labelledby="aviso-titulo" aria-describedby="aviso-texto">
     <div class="aviso-caixa">
       <h2 id="aviso-titulo" class="aviso-titulo">Antes de continuar</h2>
       <p id="aviso-texto" class="aviso-texto">Esta calculadora oferece uma orientação inicial padronizada e não substitui a avaliação de um profissional de saúde. Cada pessoa tem condições próprias, como doenças metabólicas, alterações genéticas ou limitações ortopédicas, que exigem ajustes individuais nos dados. Antes de seguir qualquer plano, consulte um médico ou nutricionista.</p>
@@ -2748,7 +2748,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
       iniciarDieta();
       iniciarTransferencia();
-      iniciarAviso();
+      // Se a página vai recarregar para restaurar um código, o aviso fica para a próxima carga
+      if (!restaurarDoEndereco()) iniciarAviso();
       restaurarEstado();
     }
 
@@ -2811,7 +2812,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       { id: 'manteiga', nome: 'Manteiga ou requeijão', grupo: 'gordura', tags: ['cafe', 'lanche'], p: 5, c: 1.5, gord: 52.5, passo: 5, min: 5, max: 30, nota: 'valores médios da faixa' },
 
       // Vegetais (volume e saciedade: não entram no cálculo de metas por peso)
-      { id: 'legumes', nome: 'Legumes (brócolis, cenoura, abobrinha…)', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 1.2, c: 5, gord: 0.2, passo: 10, min: 80, max: 150, fixo: 100, nota: 'porção fixa de 100 g; estimativa' },
+
       { id: 'folhas', nome: 'Folhas (alface, rúcula, couve, espinafre)', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 0, c: 0, gord: 0, passo: 1, min: 0, max: 0, livre: true, nota: 'consumo livre, sem contagem de macros' }
 ,
       // Proteínas (novas)
@@ -2853,9 +2854,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       { id: 'gergelim', nome: 'Gergelim (semente)', grupo: 'gordura', tags: ['cafe', 'lanche'], p: 21.2, c: 21.6, gord: 50.4, passo: 5, min: 10, max: 30, caseira: { nome: 'colher(es) de sopa (≈ 10 g)', g: 10 }, nota: 'fonte: TACO; colher: estimativa' },
 
       // Vegetais (porção fixa de 100 g)
-      { id: 'brocolis', nome: 'Brócolis cru', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 2.8, c: 6.6, gord: 0.4, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: TACO; porção fixa de 100 g' },
-      { id: 'couve-flor', nome: 'Couve-flor crua', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 1.8, c: 4.1, gord: 0.5, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: TACO; porção fixa de 100 g' },
-      { id: 'abobrinha', nome: 'Abobrinha crua', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 1.2, c: 3.4, gord: 0.2, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: TACO; porção fixa de 100 g' },
+      { id: 'brocolis', nome: 'Brócolis cru', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 3.6, c: 4.0, gord: 0.3, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: TACO; porção fixa de 100 g' },
+      { id: 'brocolis-cozido', nome: 'Brócolis cozido', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 2.1, c: 4.4, gord: 0.5, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: TACO; porção fixa de 100 g' },
+      { id: 'cenoura-crua', nome: 'Cenoura crua', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 1.3, c: 7.7, gord: 0.2, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: TACO; porção fixa de 100 g' },
+      { id: 'cenoura-cozida', nome: 'Cenoura cozida', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 0.8, c: 6.7, gord: 0.2, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: TACO; porção fixa de 100 g' },
+      { id: 'couve-flor', nome: 'Couve-flor crua', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 1.8, c: 4.1, gord: 0.5, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: IBGE (disponível na TACO online); porção fixa de 100 g' },
+      { id: 'abobrinha', nome: 'Abobrinha crua', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 1.2, c: 3.4, gord: 0.2, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: IBGE (disponível na TACO online); porção fixa de 100 g' },
       { id: 'tomate', nome: 'Tomate', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 0.9, c: 3.9, gord: 0.2, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: Calzen (não encontrado na TACO)' },
       { id: 'cebola', nome: 'Cebola', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 1.1, c: 9.3, gord: 0.1, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: Calzen (não encontrado na TACO)' },
       { id: 'pepino', nome: 'Pepino', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 0.7, c: 3.6, gord: 0.1, passo: 10, min: 80, max: 150, fixo: 100, nota: 'fonte: Calzen (não encontrado na TACO)' },
@@ -2902,7 +2906,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       castanha: { nome: 'Castanhas', modo: 'in natura, sem sal' },
       abacate: { nome: 'Abacate', modo: 'in natura, em fatias ou amassado' },
       manteiga: { nome: 'Manteiga ou requeijão', modo: 'em pouca quantidade, sobre o pão' },
-      legumes: { nome: 'Legumes', modo: 'cozidos no vapor, assados ou refogados' },
       folhas: { nome: 'Folhas', modo: 'cruas, em salada, lavadas' },
       clara: { nome: 'Clara de ovo', modo: 'cozida ou em omelete, sem gema' },
       'queijo-light': { nome: 'Queijo light', modo: 'em fatias, ou sobre o ovo' },
@@ -2940,6 +2943,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       tomate: { nome: 'Tomate', modo: 'cru, em salada' },
       cebola: { nome: 'Cebola', modo: 'crua em salada ou refogada' },
       pepino: { nome: 'Pepino', modo: 'cru, em salada' },
+      'brocolis-cozido': { nome: 'Brócolis cozido', modo: 'no vapor, até ficar macio' },
+      'cenoura-crua': { nome: 'Cenoura crua', modo: 'em palitos ou ralada na salada' },
+      'cenoura-cozida': { nome: 'Cenoura cozida', modo: 'cozida no vapor ou refogada' },
       ketchup: { nome: 'Ketchup', modo: 'como acompanhamento, em pouca quantidade' },
       mostarda: { nome: 'Mostarda', modo: 'como acompanhamento, em pouca quantidade' },
       barbecue: { nome: 'Molho barbecue', modo: 'como acompanhamento, em pouca quantidade' }
@@ -2999,7 +3005,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
      * aproxima da meta de proteína, carboidrato e gordura. Cada alimento usa só
      * porções múltiplas do passo e dentro de mín./máx. Carboidratos podem ser
      * combinados em pares (ex.: arroz + feijão) dividindo a meta entre os dois.
-     * Vegetais entram como porção fixa (legumes) ou livre (folhas) e não entram na busca.
+     * Vegetais entram como porção fixa (vegetais) ou livre (folhas) e não entram na busca.
      */
     function montarRefeicao(slot, alvo, selecionados) {
       const naRefeicao = a => a.tags.includes(slot.tag);
@@ -3038,8 +3044,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (aceitaPar) {
           for (let i = 0; i < lista.length; i++) {
             for (let j = i + 1; j < lista.length; j++) {
-              for (const g1 of grade(lista[i], 10)) {
-                for (const g2 of grade(lista[j], 10)) {
+              for (const g1 of grade(lista[i], 6)) {
+                for (const g2 of grade(lista[j], 6)) {
                   lista_.push({ itens: [
                     { alimento: lista[i], g: g1, m: macrosDe(lista[i], g1) },
                     { alimento: lista[j], g: g2, m: macrosDe(lista[j], g2) }
@@ -3112,7 +3118,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     /** Gera o plano do dia: divide a meta do resultado entre as refeições. */
     function gerarPlanoDieta(resultado, numRefeicoes, idsAlimentos) {
-      const selecionados = idsAlimentos.map(id => ALIMENTO_POR_ID[id]);
+      const selecionados = idsAlimentos.map(id => ALIMENTO_POR_ID[id]).filter(Boolean);
       const dia = {
         p: resultado.macros.proteina.g,
         c: resultado.macros.carbo.g,
@@ -3329,7 +3335,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const saida = document.getElementById('diet-output');
       const exportacoes = document.getElementById('diet-exports');
       const ids = selecionadosAlimentos();
-      const grupos = new Set(ids.map(id => ALIMENTO_POR_ID[id].grupo));
+      const grupos = new Set(ids.map(id => ALIMENTO_POR_ID[id]).filter(Boolean).map(a => a.grupo));
 
       const faltando = [];
       if (!grupos.has('proteina')) faltando.push('uma fonte de proteína');
@@ -3673,6 +3679,46 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     }
 
+    const CHAVE_PULAR_AVISO = 'calc-nutri-pular-aviso';
+
+    /* Endereço publicado da calculadora (ex.: https://usuario.github.io/calculadora/).
+       Se preenchido, o QR code leva direto à página, e o celular restaura os dados ao abrir o link.
+       Deixe vazio enquanto a página não estiver publicada. */
+    const URL_PUBLICA_CALCULADORA = '';
+
+    /** Devolve o estado contido no código, ou null se o código não for válido. */
+    function lerCodigo(texto) {
+      if (!texto || !texto.startsWith(PREFIXO_TRANSFERENCIA)) return null;
+      try {
+        const estado = JSON.parse(decodificarTexto(texto.slice(PREFIXO_TRANSFERENCIA.length)));
+        return estado && typeof estado === 'object' && estado.treinos ? estado : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    /** Grava o estado e recarrega a página; o aviso não aparece nessa recarga. */
+    function aplicarEstadoDoCodigo(estado) {
+      sessionStorage.setItem(CHAVE_ESTADO, JSON.stringify(estado));
+      sessionStorage.setItem(CHAVE_PULAR_AVISO, '1');
+      window.location.reload();
+    }
+
+    /** Se a página abriu com um código no endereço (#CALCNUTRI1:...), restaura os dados. */
+    function restaurarDoEndereco() {
+      const trecho = window.location.hash.slice(1);
+      if (!trecho.startsWith(PREFIXO_TRANSFERENCIA)) return false;
+      const estado = lerCodigo(trecho);
+      if (!estado) return false;
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      try {
+        aplicarEstadoDoCodigo(estado);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
     function gerarCodigoTransferencia() {
       return PREFIXO_TRANSFERENCIA + codificarTexto(JSON.stringify(coletarEstado()));
     }
@@ -3707,7 +3753,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const codigo = gerarCodigoTransferencia();
         area.value = codigo;
         resultado.hidden = false;
-        if (desenharQR(codigo)) {
+        const conteudoQR = URL_PUBLICA_CALCULADORA ? URL_PUBLICA_CALCULADORA + '#' + codigo : codigo;
+        if (desenharQR(conteudoQR)) {
           mostrarStatusQR('QR code gerado. Escaneie com a câmera ou copie o código em texto.');
         } else {
           mostrarStatusQR('Os dados são grandes demais para um QR code. Use o código em texto.');
@@ -3730,24 +3777,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           mostrarStatusQR('Código inválido. Ele deve começar com ' + PREFIXO_TRANSFERENCIA + '.');
           return;
         }
-        let estado = null;
-        try {
-          estado = JSON.parse(decodificarTexto(texto.slice(PREFIXO_TRANSFERENCIA.length)));
-        } catch (_) {
-          estado = null;
-        }
-        if (!estado || typeof estado !== 'object' || !estado.treinos) {
+        const estado = lerCodigo(texto);
+        if (!estado) {
           mostrarStatusQR('Não foi possível ler o código. Confira se ele foi copiado por inteiro.');
           return;
         }
         try {
-          sessionStorage.setItem(CHAVE_ESTADO, JSON.stringify(estado));
+          mostrarStatusQR('Dados restaurados. Atualizando a página...');
+          setTimeout(() => aplicarEstadoDoCodigo(estado), 300);
         } catch (_) {
           mostrarStatusQR('Não foi possível guardar os dados neste navegador.');
-          return;
         }
-        mostrarStatusQR('Dados restaurados. Atualizando a página...');
-        setTimeout(() => window.location.reload(), 500);
       });
     }
 
@@ -3755,6 +3795,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     function iniciarAviso() {
       const aviso = document.getElementById('aviso-saude');
       const botao = document.getElementById('btn-aviso-ok');
+      if (sessionStorage.getItem(CHAVE_PULAR_AVISO)) {
+        sessionStorage.removeItem(CHAVE_PULAR_AVISO);
+        aviso.hidden = true;
+        return;
+      }
       aviso.hidden = false;
       botao.focus();
       botao.addEventListener('click', () => {
