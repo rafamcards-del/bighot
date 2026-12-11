@@ -1574,9 +1574,26 @@
     .qr-label { display: block; font-weight: 600; font-size: 0.9rem; margin: 12px 0 6px; color: var(--text-primary); }
     .qr-area { width: 100%; box-sizing: border-box; font-family: monospace; font-size: 0.8rem; padding: 10px; border-radius: 10px; border: 1px solid rgba(0, 0, 0, 0.2); }
     .qr-block hr { border: 0; border-top: 1px solid rgba(0, 0, 0, 0.15); margin: 16px 0; }
+  
+    .aviso-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.55); }
+    .aviso-overlay[hidden] { display: none !important; }
+    .aviso-caixa { background: #fff; color: #1a1a1a; max-width: 520px; width: 100%; border-radius: 14px; padding: 24px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+    .aviso-titulo { font-size: 1.15rem; margin: 0 0 12px; }
+    .aviso-texto { font-size: 0.95rem; line-height: 1.5; margin: 0 0 20px; }
+    .aviso-acoes { display: flex; justify-content: flex-end; }
   </style>
 </head>
 <body>
+  <!-- Aviso de orientação (aparece a cada entrada na página) -->
+  <div id="aviso-saude" class="aviso-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="aviso-titulo" aria-describedby="aviso-texto">
+    <div class="aviso-caixa">
+      <h2 id="aviso-titulo" class="aviso-titulo">Antes de continuar</h2>
+      <p id="aviso-texto" class="aviso-texto">Esta calculadora oferece uma orientação inicial padronizada e não substitui a avaliação de um profissional de saúde. Cada pessoa tem condições próprias, como doenças metabólicas, alterações genéticas ou limitações ortopédicas, que exigem ajustes individuais nos dados. Antes de seguir qualquer plano, consulte um médico ou nutricionista.</p>
+      <div class="aviso-acoes">
+        <button type="button" class="btn-primary" id="btn-aviso-ok">Entendi</button>
+      </div>
+    </div>
+  </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="fig-maca" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M50 30C35 20 12 26 12 55C12 80 30 95 42 90C46 88 54 88 58 90C70 95 88 80 88 55C88 26 65 20 50 30Z"/><rect x="48.5" y="12" width="3" height="18" rx="1.5"/><path d="M52 26C54 14 62 8 72 8C70 18 62 26 52 26Z"/></symbol><symbol id="fig-cenoura" viewBox="0 0 100 100"><path d="M28 34Q50 28 72 34L54 92Q50 98 46 92Z"/><path d="M50 28C44 14 36 10 26 12C34 20 40 26 50 28Z"/><path d="M50 28C52 12 60 6 72 6C66 18 58 26 50 28Z"/></symbol><symbol id="fig-brocolis" viewBox="0 0 100 100"><circle cx="30" cy="40" r="18"/><circle cx="55" cy="30" r="20"/><circle cx="72" cy="48" r="17"/><circle cx="45" cy="55" r="18"/><path d="M44 60L42 92L58 92L56 60Z"/></symbol><symbol id="fig-abacate" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M50 8C30 8 20 35 24 58C27 78 38 96 50 96C62 96 73 78 76 58C80 35 70 8 50 8Z M50 50a14 14 0 1 0 0.01 0Z"/></symbol><symbol id="fig-peixe" viewBox="0 0 100 100"><path d="M14 50C30 28 62 28 76 50C62 72 30 72 14 50Z"/><path d="M74 50L92 34L92 66Z"/></symbol><symbol id="fig-ovo" viewBox="0 0 100 100"><path d="M50 12C68 12 78 42 78 62C78 82 66 92 50 92C34 92 22 82 22 62C22 42 32 12 50 12Z"/></symbol><symbol id="fig-banana" viewBox="0 0 100 100"><path d="M18 30C30 62 60 84 86 76C78 88 50 92 30 74C18 62 12 44 18 30Z"/></symbol><symbol id="fig-tomate" viewBox="0 0 100 100"><path d="M50 32C28 26 12 40 12 58C12 80 30 92 50 92C70 92 88 80 88 58C88 40 72 26 50 32Z"/><path d="M50 32L38 26L46 20L50 30L54 20L62 26Z"/></symbol><symbol id="fig-morango" viewBox="0 0 100 100"><path d="M50 92C28 80 16 56 18 40C20 26 36 20 50 24C64 20 80 26 82 40C84 56 72 80 50 92Z"/><path d="M36 22L50 30L64 22L56 18L50 24L44 18Z"/></symbol><symbol id="fig-laranja" viewBox="0 0 100 100"><circle cx="50" cy="52" r="38"/><path d="M52 14C54 4 62 2 70 4C68 12 62 16 52 14Z"/></symbol><symbol id="fig-espinafre" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M50 6C80 30 84 60 50 94C16 60 20 30 50 6Z M50 22L50 86"/></symbol><symbol id="fig-ovofrito" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M50 14C30 10 8 24 8 52C8 74 26 88 48 86C72 84 92 70 92 48C92 26 72 18 50 14Z M50 36a16 14 0 1 0 0.01 0Z"/></symbol><symbol id="fig-garfo" viewBox="0 0 100 100"><rect x="24" y="6" width="7" height="30" rx="3.5"/><rect x="37" y="6" width="7" height="30" rx="3.5"/><rect x="50" y="6" width="7" height="30" rx="3.5"/><rect x="63" y="6" width="7" height="30" rx="3.5"/><path d="M22 32Q50 46 78 32L78 42Q50 56 22 42Z"/><rect x="44" y="46" width="12" height="48" rx="6"/></symbol><symbol id="fig-galinha" viewBox="0 0 100 100"><path d="M24 52C24 36 40 30 56 34C66 36 74 42 76 50L88 40L80 58C78 74 62 82 46 80C30 78 24 66 24 52Z"/><path d="M24 52L10 36L14 56L6 62L24 64Z"/><circle cx="66" cy="28" r="11"/><circle cx="64" cy="9" r="4"/><circle cx="70" cy="7" r="4"/><circle cx="76" cy="10" r="3.5"/><path d="M76 24L92 30L76 34Z"/><rect x="44" y="78" width="4" height="16" rx="1"/><rect x="56" y="78" width="4" height="16" rx="1"/><circle cx="66" cy="27" r="2.6" fill="#A2FDB0"/></symbol></defs></svg>
   <div class="deco-layer" id="deco-layer" aria-hidden="true"></div>
   <div class="container">
@@ -2731,6 +2748,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
       iniciarDieta();
       iniciarTransferencia();
+      iniciarAviso();
       restaurarEstado();
     }
 
@@ -3730,6 +3748,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         mostrarStatusQR('Dados restaurados. Atualizando a página...');
         setTimeout(() => window.location.reload(), 500);
+      });
+    }
+
+    /* ---------- Aviso de orientação ao entrar na página ---------- */
+    function iniciarAviso() {
+      const aviso = document.getElementById('aviso-saude');
+      const botao = document.getElementById('btn-aviso-ok');
+      aviso.hidden = false;
+      botao.focus();
+      botao.addEventListener('click', () => {
+        aviso.hidden = true;
       });
     }
 
