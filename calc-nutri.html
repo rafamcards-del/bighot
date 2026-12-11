@@ -1,0 +1,3463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora Nutricional — TMB, GET e Macronutrientes</title>
+  <style>
+    /* ==========================================================================
+       VARIÁVEIS E DESIGN TOKENS (TEMA CLARO MODERNO + PALETA LARANJA)
+       ========================================================================== */
+    :root {
+      --bg-base: #A2FDB0;
+      --fig-color: #1F7A4A;
+      --bg-surface: #ffffff;
+      --bg-input: #f8fafc;
+      --border-subtle: #e2e8f0;
+      --border-hover: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      /* Paleta laranja principal */
+      --accent-orange: #ea580c;
+      --accent-orange-light: #f97316;
+      --accent-orange-hover: #c2410c;
+      --accent-orange-soft: #fff7ed;
+
+      /* Cores de macros e hidratação */
+      --macro-protein: #e11d48;
+      --macro-protein-soft: #fff1f2;
+      --macro-carbs: #b45309;
+      --macro-carbs-soft: #fffbeb;
+      --macro-fat: #7c3aed;
+      --macro-fat-soft: #f5f3ff;
+      --macro-water: #0284c7;
+      --macro-water-soft: #f0f9ff;
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 16px;
+      --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.05);
+      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ==========================================================================
+       RESET E BASE
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.55;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      padding: 28px 16px 64px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- Papel de parede de alimentos (interativo) ---------- */
+    .deco-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .fig {
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--fig-color);
+      opacity: 0.7;
+      will-change: transform;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fig { will-change: auto; }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* Esconde visualmente, mas mantém disponível para leitores de tela */
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ==========================================================================
+       CABEÇALHO
+       ========================================================================== */
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-orange-soft);
+      border: 1px solid rgba(234, 88, 12, 0.26);
+      color: var(--accent-orange);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      font-size: clamp(1.65rem, 4vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #0f172a 25%, #ea580c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header p {
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       SEÇÕES DO FORMULÁRIO E CARDS
+       ========================================================================== */
+    .card-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .step-number {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-orange-light));
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Fieldset sem estilo nativo, para agrupar campos com legenda */
+    .field-group {
+      border: 0;
+      padding: 0;
+      margin: 0 0 18px;
+      min-width: 0;
+    }
+
+    .label-title {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+    }
+
+    legend.label-title {
+      padding: 0;
+      width: 100%;
+    }
+
+    /* Grids utilitários */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .workouts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* ==========================================================================
+       BOTÕES SEGMENTADOS (SEXO BIOLÓGICO) E INPUTS
+       ========================================================================== */
+    .segmented-control {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding: 5px;
+      background: #f1f5f9;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .segmented-option {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .segmented-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: var(--transition);
+    }
+
+    .segmented-option:hover .segmented-label {
+      color: var(--text-primary);
+    }
+
+    .segmented-option input:checked + .segmented-label {
+      background: var(--bg-surface);
+      color: var(--accent-orange);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      border: 1px solid rgba(234, 88, 12, 0.25);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-field {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 44px 11px 13px;
+      color: var(--text-primary);
+      font-size: 0.96rem;
+      font-weight: 600;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .input-field:hover {
+      border-color: var(--border-hover);
+      background: #ffffff;
+    }
+
+    .input-field:focus {
+      background: #ffffff;
+      border-color: var(--accent-orange);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+    }
+
+    .input-field-compact {
+      padding: 9px 36px 9px 10px;
+      font-size: 0.9rem;
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       CARDS SELECIONÁVEIS (ROTINA E OBJETIVO)
+       ========================================================================== */
+    .option-card {
+      position: relative;
+      cursor: pointer;
+      display: block;
+      height: 100%;
+    }
+
+    .option-card input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .option-content {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 15px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      transition: var(--transition);
+      height: 100%;
+    }
+
+    .option-card:hover .option-content {
+      border-color: var(--border-hover);
+      background: #f8fafc;
+      transform: translateY(-1px);
+    }
+
+    .option-card input:checked + .option-content {
+      background: var(--accent-orange-soft);
+      border-color: var(--accent-orange);
+      box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.18);
+    }
+
+    /* Foco visível para teclado (opções de sexo, rotina e objetivo) */
+    .segmented-option input:focus-visible + .segmented-label,
+    .option-card input:focus-visible + .option-content {
+      outline: 2px solid var(--accent-orange);
+      outline-offset: 2px;
+    }
+
+    .option-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      transition: var(--transition);
+    }
+
+    .option-card input:checked + .option-content .option-icon {
+      background: var(--accent-orange);
+      color: #ffffff;
+    }
+
+    .option-text {
+      min-width: 0;
+    }
+
+    .option-text strong {
+      display: block;
+      font-size: 0.94rem;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    /* Só o span de descrição direto: spans aninhados (valores preenchidos) ficam em linha */
+    .option-text > span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    /* ==========================================================================
+       BANNER INFORMATIVO E CARDS DE ATIVIDADES FÍSICAS
+       ========================================================================== */
+    .info-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--macro-water-soft);
+      border: 1px solid rgba(2, 132, 199, 0.22);
+      border-radius: var(--radius-sm);
+      color: #0c4a6e;
+      font-size: 0.84rem;
+      margin: 18px 0 16px;
+    }
+
+    .info-banner svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--macro-water);
+    }
+
+    .workout-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      transition: var(--transition);
+      overflow: hidden;
+    }
+
+    .workout-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .workout-card.active {
+      border-color: var(--accent-orange);
+      background: var(--accent-orange-soft);
+      box-shadow: 0 2px 10px rgba(234, 88, 12, 0.08);
+    }
+
+    .workout-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 15px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .workout-header:focus-visible {
+      outline: 2px solid var(--accent-orange);
+      outline-offset: -2px;
+    }
+
+    .workout-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .workout-checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid var(--border-hover);
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: var(--transition);
+    }
+
+    .workout-card.active .workout-checkbox {
+      background: var(--accent-orange);
+      border-color: var(--accent-orange);
+      color: #ffffff;
+    }
+
+    .workout-checkbox svg {
+      opacity: 0;
+      transform: scale(0.7);
+      transition: var(--transition);
+    }
+
+    .workout-card.active .workout-checkbox svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .workout-name {
+      font-size: 0.93rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .met-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .workout-card.active .met-badge {
+      background: rgba(234, 88, 12, 0.14);
+      color: #9a3412;
+    }
+
+    .workout-body {
+      display: none;
+      padding: 12px 15px 15px;
+      border-top: 1px solid rgba(234, 88, 12, 0.16);
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .workout-card.active .workout-body {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .workout-fields-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .workout-fields-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    /* Resumo em tempo real dentro do card de Corrida */
+    .run-live-summary {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      border: 1px dashed rgba(234, 88, 12, 0.35);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .run-live-summary strong {
+      color: var(--text-primary);
+    }
+
+    .run-live-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-bottom: 4px;
+    }
+
+    .run-live-kcal {
+      color: var(--accent-orange);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       TOOLTIP INFORMATIVO ("i") DA RECOMPOSIÇÃO CORPORAL
+       ========================================================================== */
+    .title-with-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .info-tooltip-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .info-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid var(--macro-water);
+      background: var(--macro-water-soft);
+      color: var(--macro-water);
+      font-size: 0.74rem;
+      font-weight: 800;
+      font-family: Georgia, serif;
+      font-style: italic;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+      line-height: 1;
+      padding: 0;
+    }
+
+    .info-btn:hover,
+    .info-btn:focus-visible,
+    .info-tooltip-wrapper.open .info-btn {
+      background: var(--macro-water);
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+    }
+
+    .info-btn:focus-visible {
+      outline: 2px solid var(--macro-water);
+      outline-offset: 2px;
+    }
+
+    .tooltip-popover {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      width: min(300px, 78vw);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 400;
+      line-height: 1.5;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.26);
+      z-index: 999;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+    }
+
+    .tooltip-popover::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 7px;
+      border-style: solid;
+      border-color: #1e293b transparent transparent transparent;
+    }
+
+    .info-tooltip-wrapper:hover .tooltip-popover,
+    .info-tooltip-wrapper:focus-within .tooltip-popover,
+    .info-tooltip-wrapper.open .tooltip-popover {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==========================================================================
+       ERRO E BOTÕES DE AÇÃO
+       ========================================================================== */
+    .error-box {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--macro-protein-soft);
+      border: 1px solid rgba(225, 29, 72, 0.3);
+      color: #9f1239;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .error-box.visible {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-orange-light));
+      color: #ffffff;
+      font-size: 1.04rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: var(--transition);
+      box-shadow: 0 8px 22px rgba(234, 88, 12, 0.24);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-orange-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(234, 88, 12, 0.32);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible {
+      outline: 2px solid var(--accent-orange);
+      outline-offset: 3px;
+    }
+
+    .btn-secondary {
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      border: 1.5px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-secondary:hover {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+      background: #f8fafc;
+    }
+
+    /* ==========================================================================
+       SEÇÃO DE RESULTADOS
+       ========================================================================== */
+    #results-section {
+      display: none;
+      margin-top: 28px;
+      animation: slideUp 0.35s ease;
+    }
+
+    #results-section.visible {
+      display: block;
+    }
+
+    .metric-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .metric-card.highlight {
+      background: linear-gradient(160deg, #fff7ed, #ffedd5);
+      border-color: rgba(234, 88, 12, 0.38);
+    }
+
+    .metric-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .metric-card.highlight .metric-value {
+      color: var(--accent-orange);
+    }
+
+    .metric-unit {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-left: 4px;
+    }
+
+    .metric-detail {
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .delta-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 700;
+    }
+
+    .delta-pill.cut {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .delta-pill.recomp {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .delta-pill.bulk {
+      background: #ffedd5;
+      color: #9a3412;
+    }
+
+    /* Detalhamento dos treinos nos resultados */
+    .workout-summary-box {
+      display: none;
+      margin: 20px 0;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .workout-summary-box.visible {
+      display: block;
+    }
+
+    .workout-summary-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .workout-summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .workout-summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      font-size: 0.84rem;
+    }
+
+    .workout-summary-name {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .workout-summary-meta {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      margin-top: 2px;
+    }
+
+    .workout-summary-kcal {
+      text-align: right;
+      font-weight: 700;
+      color: var(--accent-orange);
+      font-size: 0.85rem;
+    }
+
+    .workout-summary-kcal span {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Alertas contextuais */
+    .alert-box {
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      margin: 18px 0;
+    }
+
+    .alert-box.visible {
+      display: flex;
+    }
+
+    .alert-warning {
+      background: var(--macro-carbs-soft);
+      border: 1px solid rgba(180, 83, 9, 0.28);
+      color: #92400e;
+    }
+
+    .alert-info {
+      background: var(--macro-water-soft);
+      border: 1px solid rgba(2, 132, 199, 0.26);
+      color: #0c4a6e;
+    }
+
+    /* Barra de proporção de macronutrientes */
+    .macro-bar-container {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #e2e8f0;
+      margin: 14px 0 18px;
+      gap: 3px;
+    }
+
+    .macro-bar-seg {
+      height: 100%;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .seg-protein { background: var(--macro-protein); }
+    .seg-carbs { background: var(--macro-carbs); }
+    .seg-fat { background: var(--macro-fat); }
+
+    /* Cards de macros */
+    .macro-card {
+      border-radius: var(--radius-md);
+      padding: 16px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .macro-card-protein {
+      background: var(--macro-protein-soft);
+      border-color: rgba(225, 29, 72, 0.22);
+    }
+
+    .macro-card-carbs {
+      background: var(--macro-carbs-soft);
+      border-color: rgba(180, 83, 9, 0.22);
+    }
+
+    .macro-card-fat {
+      background: var(--macro-fat-soft);
+      border-color: rgba(124, 58, 237, 0.22);
+    }
+
+    .macro-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .macro-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot-protein { background: var(--macro-protein); }
+    .dot-carbs { background: var(--macro-carbs); }
+    .dot-fat { background: var(--macro-fat); }
+
+    .macro-pct {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .macro-grams {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .macro-kcal {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Card de hidratação */
+    .water-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+      border: 1px solid rgba(2, 132, 199, 0.26);
+      margin: 18px 0 20px;
+    }
+
+    .water-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .water-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(2, 132, 199, 0.14);
+      color: var(--macro-water);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .water-value {
+      font-size: 1.48rem;
+      font-weight: 800;
+      color: #0369a1;
+    }
+
+    .water-sub {
+      font-size: 0.82rem;
+      color: #0c4a6e;
+    }
+
+    .water-cups {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid rgba(2, 132, 199, 0.24);
+      color: #0369a1;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .methodology-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .actions-row {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       RESPONSIVIDADE
+       ========================================================================== */
+    @media (max-width: 720px) {
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .tooltip-popover {
+        left: auto;
+        right: -10px;
+        transform: translateX(0) translateY(6px);
+      }
+
+      .tooltip-popover::after {
+        left: auto;
+        right: 14px;
+        transform: none;
+      }
+
+      .info-tooltip-wrapper:hover .tooltip-popover,
+      .info-tooltip-wrapper:focus-within .tooltip-popover,
+      .info-tooltip-wrapper.open .tooltip-popover {
+        transform: translateX(0) translateY(0);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .card-section {
+        padding: 18px 15px;
+      }
+
+      .grid-2,
+      .workouts-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .workout-summary-kcal {
+        text-align: left;
+      }
+    }
+
+    /* ==========================================================================
+       MODO AVANÇADO (AJUSTE FINO DE MACROS)
+       ========================================================================== */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-orange);
+      cursor: pointer;
+    }
+
+    .advanced-panel {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .advanced-panel[hidden] {
+      display: none;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .slider-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .slider-group input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-orange);
+    }
+
+    .slider-note {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       PLANO DE DIETA
+       ========================================================================== */
+    .diet-block {
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .segmented-control.cols-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .food-group {
+      margin-bottom: 18px;
+    }
+
+    .food-group-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .food-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+
+    .food-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: var(--transition);
+      min-width: 0;
+    }
+
+    .food-item:hover {
+      border-color: var(--border-hover);
+      background: #f8fafc;
+    }
+
+    .food-item:has(.food-check:checked) {
+      border-color: var(--accent-orange);
+      background: var(--accent-orange-soft);
+    }
+
+    .food-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .food-name {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .food-meta,
+    .food-note {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .food-note {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .food-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .food-tag {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-secondary);
+    }
+
+    .food-check {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      accent-color: var(--accent-orange);
+      cursor: pointer;
+    }
+
+    .food-check:focus-visible {
+      outline: 2px solid var(--accent-orange);
+      outline-offset: 2px;
+    }
+
+    .diet-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .diet-output {
+      margin-top: 18px;
+    }
+
+    .print-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .plan-summary {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+    }
+
+    .plan-summary th,
+    .plan-summary td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: right;
+    }
+
+    .plan-summary th:first-child,
+    .plan-summary td:first-child {
+      text-align: left;
+    }
+
+    .plan-summary tr.plan-diff td {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .plan-meal {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      background: var(--bg-surface);
+      min-width: 0;
+      break-inside: avoid;
+    }
+
+    .plan-meal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .plan-meal-head h4 {
+      font-size: 0.98rem;
+      color: var(--text-primary);
+    }
+
+    .plan-meal-share {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent-orange);
+      background: var(--accent-orange-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .plan-meta {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .plan-items {
+      list-style: none;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .plan-items li {
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .plan-item-nome {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .plan-item-qtd {
+      font-size: 0.84rem;
+      color: var(--text-primary);
+    }
+
+    .plan-caseira {
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      margin-left: 6px;
+    }
+
+    .plan-item-macros {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .plan-falta {
+      font-size: 0.8rem;
+      color: #9a3412;
+      margin-top: 6px;
+    }
+
+    .plan-livre,
+    .plan-vazio {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .diet-exports {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .diet-exports[hidden] {
+      display: none;
+    }
+
+    .diet-status {
+      font-size: 0.84rem;
+      color: var(--macro-water);
+      min-height: 1.2em;
+      margin-top: 8px;
+    }
+
+    /* Impressão: só o plano, sem botões nem formulário */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+
+      body * {
+        visibility: hidden;
+      }
+
+      #diet-output,
+      #diet-output * {
+        visibility: visible;
+      }
+
+      #diet-output {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+      }
+
+      .plan-meal,
+      .plan-summary,
+      .plan-items li {
+        box-shadow: none;
+      }
+    }
+
+    /* Respeita quem prefere menos movimento */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="fig-maca" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M50 30C35 20 12 26 12 55C12 80 30 95 42 90C46 88 54 88 58 90C70 95 88 80 88 55C88 26 65 20 50 30Z"/><rect x="48.5" y="12" width="3" height="18" rx="1.5"/><path d="M52 26C54 14 62 8 72 8C70 18 62 26 52 26Z"/></symbol><symbol id="fig-cenoura" viewBox="0 0 100 100"><path d="M28 34Q50 28 72 34L54 92Q50 98 46 92Z"/><path d="M50 28C44 14 36 10 26 12C34 20 40 26 50 28Z"/><path d="M50 28C52 12 60 6 72 6C66 18 58 26 50 28Z"/></symbol><symbol id="fig-brocolis" viewBox="0 0 100 100"><circle cx="30" cy="40" r="18"/><circle cx="55" cy="30" r="20"/><circle cx="72" cy="48" r="17"/><circle cx="45" cy="55" r="18"/><path d="M44 60L42 92L58 92L56 60Z"/></symbol><symbol id="fig-abacate" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M50 8C30 8 20 35 24 58C27 78 38 96 50 96C62 96 73 78 76 58C80 35 70 8 50 8Z M50 50a14 14 0 1 0 0.01 0Z"/></symbol><symbol id="fig-peixe" viewBox="0 0 100 100"><path d="M14 50C30 28 62 28 76 50C62 72 30 72 14 50Z"/><path d="M74 50L92 34L92 66Z"/></symbol><symbol id="fig-ovo" viewBox="0 0 100 100"><path d="M50 12C68 12 78 42 78 62C78 82 66 92 50 92C34 92 22 82 22 62C22 42 32 12 50 12Z"/></symbol><symbol id="fig-banana" viewBox="0 0 100 100"><path d="M18 30C30 62 60 84 86 76C78 88 50 92 30 74C18 62 12 44 18 30Z"/></symbol><symbol id="fig-tomate" viewBox="0 0 100 100"><path d="M50 32C28 26 12 40 12 58C12 80 30 92 50 92C70 92 88 80 88 58C88 40 72 26 50 32Z"/><path d="M50 32L38 26L46 20L50 30L54 20L62 26Z"/></symbol><symbol id="fig-morango" viewBox="0 0 100 100"><path d="M50 92C28 80 16 56 18 40C20 26 36 20 50 24C64 20 80 26 82 40C84 56 72 80 50 92Z"/><path d="M36 22L50 30L64 22L56 18L50 24L44 18Z"/></symbol><symbol id="fig-laranja" viewBox="0 0 100 100"><circle cx="50" cy="52" r="38"/><path d="M52 14C54 4 62 2 70 4C68 12 62 16 52 14Z"/></symbol><symbol id="fig-espinafre" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M50 6C80 30 84 60 50 94C16 60 20 30 50 6Z M50 22L50 86"/></symbol><symbol id="fig-ovofrito" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M50 14C30 10 8 24 8 52C8 74 26 88 48 86C72 84 92 70 92 48C92 26 72 18 50 14Z M50 36a16 14 0 1 0 0.01 0Z"/></symbol><symbol id="fig-garfo" viewBox="0 0 100 100"><rect x="24" y="6" width="7" height="30" rx="3.5"/><rect x="37" y="6" width="7" height="30" rx="3.5"/><rect x="50" y="6" width="7" height="30" rx="3.5"/><rect x="63" y="6" width="7" height="30" rx="3.5"/><path d="M22 32Q50 46 78 32L78 42Q50 56 22 42Z"/><rect x="44" y="46" width="12" height="48" rx="6"/></symbol><symbol id="fig-galinha" viewBox="0 0 100 100"><path d="M24 52C24 36 40 30 56 34C66 36 74 42 76 50L88 40L80 58C78 74 62 82 46 80C30 78 24 66 24 52Z"/><path d="M24 52L10 36L14 56L6 62L24 64Z"/><circle cx="66" cy="28" r="11"/><circle cx="64" cy="9" r="4"/><circle cx="70" cy="7" r="4"/><circle cx="76" cy="10" r="3.5"/><path d="M76 24L92 30L76 34Z"/><rect x="44" y="78" width="4" height="16" rx="1"/><rect x="56" y="78" width="4" height="16" rx="1"/><circle cx="66" cy="27" r="2.6" fill="#A2FDB0"/></symbol></defs></svg>
+  <div class="deco-layer" id="deco-layer" aria-hidden="true"></div>
+  <div class="container">
+    <!-- Cabeçalho -->
+    <header class="header card-section">
+      <div class="badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Planejamento Nutricional
+      </div>
+      <h1>Calculadora de TMB, GET e Macros</h1>
+      <p>Estime seu gasto calórico diário e receba uma estimativa personalizada de calorias, proteínas, carboidratos, gorduras e água.</p>
+    </header>
+
+    <form id="calc-form" novalidate autocomplete="off">
+      <!-- ====================================================================
+           SEÇÃO 1: DADOS FUNDAMENTAIS (TMB - MIFFLIN-ST JEOR)
+           ==================================================================== -->
+      <section class="card-section">
+        <div class="section-header">
+          <div class="step-number" aria-hidden="true">1</div>
+          <div>
+            <h2 class="section-title">Dados Fundamentais</h2>
+            <p class="section-subtitle">Base para o cálculo da Taxa Metabólica Basal (Mifflin-St Jeor)</p>
+          </div>
+        </div>
+
+        <fieldset class="field-group">
+          <legend class="label-title">Sexo biológico</legend>
+          <div class="segmented-control">
+            <label class="segmented-option">
+              <input type="radio" name="sex" value="male" checked />
+              <span class="segmented-label">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>
+                Masculino
+              </span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="sex" value="female" />
+              <span class="segmented-label">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M12 14v7"/><path d="M9 18h6"/></svg>
+                Feminino
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="grid-3">
+          <div class="input-group">
+            <label class="label-title" for="age">Idade</label>
+            <div class="input-wrapper">
+              <input type="number" id="age" class="input-field" placeholder="Ex: 28" step="1" required />
+              <span class="input-unit" aria-hidden="true">anos</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="label-title" for="weight">Peso atual</label>
+            <div class="input-wrapper">
+              <input type="number" id="weight" class="input-field" placeholder="Ex: 75" step="0.1" required />
+              <span class="input-unit" aria-hidden="true">kg</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="label-title" for="height">Altura</label>
+            <div class="input-wrapper">
+              <input type="number" id="height" class="input-field" placeholder="Ex: 175" step="1" required />
+              <span class="input-unit" aria-hidden="true">cm</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SEÇÃO 2: ROTINA DIÁRIA E ATIVIDADES FÍSICAS (GET)
+           ==================================================================== -->
+      <section class="card-section">
+        <div class="section-header">
+          <div class="step-number" aria-hidden="true">2</div>
+          <div>
+            <h2 class="section-title">Rotina Diária e Atividades Físicas</h2>
+            <p class="section-subtitle">Define seu Gasto Energético Total (GET) somando rotina + exercícios</p>
+          </div>
+        </div>
+
+        <fieldset class="field-group">
+          <legend class="label-title">Sua rotina diária fora dos treinos</legend>
+          <div class="grid-2">
+            <label class="option-card">
+              <input type="radio" name="routine" value="1.2" checked />
+              <div class="option-content">
+                <div class="option-text">
+                  <strong>Sedentário</strong>
+                  <span>Maior parte do dia sentado (fator 1.2)</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="option-card">
+              <input type="radio" name="routine" value="1.3" />
+              <div class="option-content">
+                <div class="option-text">
+                  <strong>Levemente ativo</strong>
+                  <span>Caminhadas leves / rotina moderada (fator 1.3)</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="option-card">
+              <input type="radio" name="routine" value="1.4" />
+              <div class="option-content">
+                <div class="option-text">
+                  <strong>Moderadamente ativo</strong>
+                  <span>Bastante tempo em pé / movimento (fator 1.4)</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="option-card">
+              <input type="radio" name="routine" value="1.5" />
+              <div class="option-content">
+                <div class="option-text">
+                  <strong>Muito ativo</strong>
+                  <span>Trabalho físico intenso (fator 1.5)</span>
+                </div>
+              </div>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="info-banner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Marque uma ou mais das <strong>10 modalidades</strong> que você pratica semanalmente e preencha frequência e duração (na <strong>Corrida</strong>, informe também a distância em km para cálculo preciso por velocidade).</span>
+        </div>
+
+        <!-- Cards renderizados via JavaScript a partir de CONFIG.ATIVIDADES -->
+        <div id="workouts-grid" class="workouts-grid"></div>
+      </section>
+
+      <!-- ====================================================================
+           SEÇÃO 3: QUAL É O SEU OBJETIVO?
+           ==================================================================== -->
+      <section class="card-section">
+        <div class="section-header">
+          <div class="step-number" aria-hidden="true">3</div>
+          <div>
+            <h2 class="section-title">Qual é o seu objetivo?</h2>
+            <p class="section-subtitle">Define o ajuste calórico e a distribuição ideal de macronutrientes</p>
+          </div>
+        </div>
+
+        <fieldset class="field-group">
+          <legend class="visually-hidden">Objetivo</legend>
+          <div class="grid-3">
+            <label class="option-card">
+              <input type="radio" name="goal" value="cut" checked />
+              <div class="option-content">
+                <div class="option-icon" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+                </div>
+                <div class="option-text">
+                  <strong>Secar (Perda de Gordura)</strong>
+                  <span>Déficit de ~<span data-fill="cut-pct"></span> (<span data-fill="cut-min"></span> a <span data-fill="cut-max"></span> kcal/dia)</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="option-card">
+              <input type="radio" name="goal" value="recomp" />
+              <div class="option-content">
+                <div class="option-icon" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                </div>
+                <div class="option-text">
+                  <div class="title-with-info">
+                    <strong>Recomposição Corporal</strong>
+                    <span class="info-tooltip-wrapper" id="recomp-tooltip-wrapper">
+                      <button
+                        type="button"
+                        class="info-btn"
+                        id="recomp-info-btn"
+                        aria-label="Informações sobre Recomposição Corporal"
+                        aria-expanded="false"
+                        aria-describedby="recomp-tooltip-content"
+                      >i</button>
+                      <span class="tooltip-popover" id="recomp-tooltip-content" role="tooltip">
+                        Essa modalidade é indicada para iniciantes na musculação, retorno aos treinos, percentual de gordura mais elevado e quem treinava com taxa de proteína diária baixa.
+                      </span>
+                    </span>
+                  </div>
+                  <span>Déficit leve de ~<span data-fill="recomp-pct"></span> (<span data-fill="recomp-min"></span> a <span data-fill="recomp-max"></span> kcal/dia)</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="option-card">
+              <input type="radio" name="goal" value="bulk" />
+              <div class="option-content">
+                <div class="option-icon" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                </div>
+                <div class="option-text">
+                  <strong>Ganhar Massa Muscular</strong>
+                  <span>Superávit de ~<span data-fill="bulk-pct"></span> (<span data-fill="bulk-min"></span> a <span data-fill="bulk-max"></span> kcal/dia)</span>
+                </div>
+              </div>
+            </label>
+          </div>
+        </fieldset>
+      </section>
+
+      <!-- ====================================================================
+           SEÇÃO 4: AJUSTE FINO DE MACROS (MODO AVANÇADO)
+           ==================================================================== -->
+      <section class="card-section">
+        <div class="section-header">
+          <div class="step-number" aria-hidden="true">4</div>
+          <div>
+            <h2 class="section-title">Ajuste fino de macros (modo avançado)</h2>
+            <p class="section-subtitle">Para quem já conhece as próprias necessidades. Os carboidratos são recalculados automaticamente.</p>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="advanced-toggle" />
+          <span>Ativar modo avançado</span>
+        </label>
+
+        <div id="advanced-panel" class="advanced-panel" hidden>
+          <div class="slider-group">
+            <label for="prot-slider">Proteína: <strong id="prot-value">2,0</strong> g/kg</label>
+            <input type="range" id="prot-slider" min="1.4" max="3" step="0.1" value="2" />
+          </div>
+          <div class="slider-group">
+            <label for="gord-slider">Gordura: <strong id="gord-value">0,8</strong> g/kg</label>
+            <input type="range" id="gord-slider" min="0.5" max="1.5" step="0.05" value="0.8" />
+          </div>
+          <p class="slider-note" id="carbs-preview">Calcule o plano para ver os carboidratos resultantes.</p>
+        </div>
+      </section>
+
+      <!-- Mensagem de erro de validação -->
+      <div id="error-box" class="error-box" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="error-text"></span>
+      </div>
+
+      <button type="submit" class="btn-primary">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+        Calcular Plano
+      </button>
+    </form>
+
+    <!-- ======================================================================
+         SEÇÃO DE RESULTADOS
+         ====================================================================== -->
+    <section id="results-section" class="card-section">
+      <!-- Anúncio curto para leitores de tela (evita ler a seção inteira) -->
+      <p id="resultado-anuncio" class="visually-hidden" aria-live="polite"></p>
+
+      <div class="section-header">
+        <div class="step-number" aria-hidden="true">✓</div>
+        <div>
+          <h2 class="section-title">Seu Resultado Nutricional</h2>
+          <p class="section-subtitle" id="result-goal-subtitle">Estimativa diária personalizada</p>
+        </div>
+      </div>
+
+      <!-- Cards principais: TMB, GET e Meta Calórica -->
+      <div class="grid-3">
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Taxa Metabólica Basal</div>
+            <div class="metric-value"><span id="res-tmb">0</span><span class="metric-unit">kcal/dia</span></div>
+          </div>
+          <div class="metric-detail">Gasto mínimo do corpo em repouso absoluto.</div>
+        </div>
+
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Gasto Energético Total</div>
+            <div class="metric-value"><span id="res-get">0</span><span class="metric-unit">kcal/dia</span></div>
+          </div>
+          <div class="metric-detail" id="res-get-breakdown">Rotina base + Média diária dos treinos</div>
+        </div>
+
+        <div class="metric-card highlight">
+          <div>
+            <div class="metric-label">Meta Calórica Diária</div>
+            <div class="metric-value"><span id="res-target">0</span><span class="metric-unit">kcal/dia</span></div>
+            <div id="res-delta-pill" class="delta-pill cut">Subtrair 0 kcal/dia</div>
+          </div>
+          <div class="metric-detail" id="res-target-desc">Ajuste calórico para seu objetivo.</div>
+        </div>
+      </div>
+
+      <!-- Detalhamento dos treinos (exibido se houver pelo menos 1 atividade marcada) -->
+      <div id="workout-summary-box" class="workout-summary-box">
+        <div class="workout-summary-title">
+          <span>Detalhamento dos Treinos</span>
+          <span id="workout-summary-total" style="font-size: 0.84rem; color: var(--accent-orange);"></span>
+        </div>
+        <div id="workout-summary-list" class="workout-summary-list"></div>
+      </div>
+
+      <!-- Alertas contextuais -->
+      <div id="tmb-warning" class="alert-box alert-warning" role="note">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div>
+          <strong>Atenção:</strong> Sua meta calórica ficou abaixo da sua Taxa Metabólica Basal (TMB). Manter ingestão abaixo da TMB por períodos prolongados pode aumentar fadiga e perda de massa muscular. Considere um déficit mais moderado ou acompanhamento nutricional.
+        </div>
+      </div>
+
+      <div id="rate-warning" class="alert-box alert-warning" role="note">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div id="rate-warning-text"></div>
+      </div>
+
+      <div id="macro-warning" class="alert-box alert-warning" role="note">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div id="macro-warning-text"></div>
+      </div>
+
+      <div id="recomp-note" class="alert-box alert-info" role="note">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <div>
+          <strong>Dica prática para Recomposição Corporal:</strong> Como você busca perder gordura e ganhar massa muscular simultaneamente, o peso na balança tende a variar mais devagar. Acompanhe o progresso por <strong>medidas corporais (cintura), espelho, roupas e evolução das cargas nos treinos</strong>.
+        </div>
+      </div>
+
+      <!-- Macronutrientes -->
+      <h3 class="section-title" style="font-size: 1.04rem; margin-top: 20px;">Metas Diárias de Macronutrientes</h3>
+      <div class="macro-bar-container" title="Distribuição percentual das calorias">
+        <div id="bar-protein" class="macro-bar-seg seg-protein" style="width: 30%;"></div>
+        <div id="bar-carbs" class="macro-bar-seg seg-carbs" style="width: 45%;"></div>
+        <div id="bar-fat" class="macro-bar-seg seg-fat" style="width: 25%;"></div>
+      </div>
+
+      <div class="grid-3">
+        <div class="macro-card macro-card-protein">
+          <div class="macro-top">
+            <span class="macro-name"><span class="dot dot-protein" aria-hidden="true"></span>Proteína</span>
+            <span class="macro-pct" id="res-protein-pct">0%</span>
+          </div>
+          <div class="macro-grams"><span id="res-protein-g">0</span>g</div>
+          <div class="macro-kcal"><span id="res-protein-kcal">0</span> kcal • <span id="res-protein-ratio">2,0 g/kg</span></div>
+        </div>
+
+        <div class="macro-card macro-card-carbs">
+          <div class="macro-top">
+            <span class="macro-name"><span class="dot dot-carbs" aria-hidden="true"></span>Carboidrato</span>
+            <span class="macro-pct" id="res-carbs-pct">0%</span>
+          </div>
+          <div class="macro-grams"><span id="res-carbs-g">0</span>g</div>
+          <div class="macro-kcal"><span id="res-carbs-kcal">0</span> kcal • <span id="res-carbs-ratio">0 g/kg</span></div>
+        </div>
+
+        <div class="macro-card macro-card-fat">
+          <div class="macro-top">
+            <span class="macro-name"><span class="dot dot-fat" aria-hidden="true"></span>Gordura</span>
+            <span class="macro-pct" id="res-fat-pct">0%</span>
+          </div>
+          <div class="macro-grams"><span id="res-fat-g">0</span>g</div>
+          <div class="macro-kcal"><span id="res-fat-kcal">0</span> kcal • <span id="res-fat-ratio">0,8 g/kg</span></div>
+        </div>
+      </div>
+
+      <!-- Hidratação -->
+      <div class="water-card">
+        <div class="water-left">
+          <div class="water-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          </div>
+          <div>
+            <div class="metric-label" style="margin-bottom: 2px; color: #0369a1;">Água Recomendada</div>
+            <div class="water-value"><span id="res-water-l">0,00</span> L <span style="font-size: 0.92rem; font-weight: 600; color: var(--text-secondary);">(<span id="res-water-ml">0</span> ml/dia)</span></div>
+            <div class="water-sub" id="res-water-detail">Base de água + reposição dos treinos</div>
+          </div>
+        </div>
+        <div class="water-cups" id="res-water-cups">≈ 0 copos</div>
+      </div>
+
+      <!-- ====================================================================
+           PLANO DE DIETA (montado a partir das metas e dos alimentos marcados)
+           ==================================================================== -->
+      <div class="diet-block" id="diet-block">
+        <h3 class="section-title">Plano de Dieta</h3>
+        <p class="section-subtitle">Escolha quantas refeições você faz por dia e marque os alimentos que consome. Os alimentos deixados em branco ficam de fora do plano.</p>
+
+        <fieldset class="field-group" style="margin-top: 18px;">
+          <legend class="label-title">Quantas refeições por dia?</legend>
+          <div class="segmented-control cols-4">
+            <label class="segmented-option">
+              <input type="radio" name="meals" value="3" />
+              <span class="segmented-label">3</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="meals" value="4" checked />
+              <span class="segmented-label">4</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="meals" value="5" />
+              <span class="segmented-label">5</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="meals" value="6" />
+              <span class="segmented-label">6</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field-group">
+          <legend class="label-title">Alimentos que você consome</legend>
+          <p class="slider-note" style="margin-bottom: 12px;">Marque os alimentos que você come. Escolha pelo menos uma fonte de proteína e uma de carboidrato.</p>
+          <div id="foods-grid"></div>
+        </fieldset>
+
+        <div id="diet-alert" class="alert-box alert-warning" role="alert">
+          <div id="diet-alert-text"></div>
+        </div>
+
+        <div class="diet-actions no-print">
+          <button type="button" class="btn-primary" id="btn-gerar-dieta">Gerar plano de dieta</button>
+        </div>
+
+        <div id="diet-output" class="diet-output"></div>
+
+        <div id="diet-exports" class="diet-exports no-print" hidden>
+          <button type="button" class="btn-secondary" id="btn-copiar-plano">Copiar plano (WhatsApp/Keep)</button>
+          <button type="button" class="btn-secondary" id="btn-imprimir-plano">Imprimir / salvar em PDF</button>
+          <button type="button" class="btn-secondary" id="btn-exportar-excel">Exportar para Excel (.xlsx)</button>
+        </div>
+        <p id="diet-status" class="diet-status no-print" role="status"></p>
+      </div>
+
+      <!-- Rodapé metodológico -->
+      <div class="methodology-note">
+        <p>
+          <strong>Metodologia:</strong> TMB pela equação de <em>Mifflin-St Jeor</em>. Gasto dos treinos estimado por METs líquidos (já descontado o repouso, que a TMB inclui) diluídos na média diária semanal. Na Corrida com distância informada, o MET líquido é 0,95 × velocidade (km/h), conforme a equação do ACSM, limitado entre <span data-fill="run-met-min"></span> e <span data-fill="run-met-max"></span>; abaixo de 6 km/h a equação é uma aproximação. Os valores de MET das demais modalidades são médias e podem variar entre pessoas. Proteína (<span data-fill="kcal-proteina"></span> kcal/g), Carboidrato (<span data-fill="kcal-carboidrato"></span> kcal/g) e Gordura (<span data-fill="kcal-gordura"></span> kcal/g). Água: <span data-fill="agua-kg"></span> ml/kg + <span data-fill="agua-hora"></span> ml por hora média diária de treino, arredondada para múltiplos de 50 ml. Valores são estimativas iniciais e não substituem acompanhamento de um nutricionista.
+        </p>
+        <div class="actions-row">
+          <button type="button" class="btn-secondary" id="btn-reset">Limpar e recalcular</button>
+          <button type="button" class="btn-secondary" id="btn-reiniciar">Reiniciar tudo</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       CONSTANTES
+       Todos os valores de cálculo, limites e atividades ficam aqui. Os textos
+       da página que citam esses valores são preenchidos a partir deles.
+       ========================================================================== */
+    const CONFIG = Object.freeze({
+      LIMITES: {
+        idade: { min: 18, max: 100 },
+        peso: { min: 30, max: 250 },
+        altura: { min: 120, max: 230 },
+        dias: { min: 1, max: 7 },
+        minutos: { min: 5, max: 300 },
+        km: { min: 0, max: 100 }
+      },
+
+      // Mifflin-St Jeor: homens +5, mulheres -161
+      TMB_AJUSTE_SEXO: { male: 5, female: -161 },
+
+      // Ajuste calórico por objetivo: percentual do GET limitado a um intervalo em kcal
+      OBJETIVOS: {
+        cut:    { percentual: 0.18, minKcal: 300, maxKcal: 550, proteinaGKg: 2.0, gorduraGKg: 0.8 },
+        recomp: { percentual: 0.08, minKcal: 150, maxKcal: 250, proteinaGKg: 2.1, gorduraGKg: 0.85 },
+        bulk:   { percentual: 0.12, minKcal: 250, maxKcal: 400, proteinaGKg: 1.8, gorduraGKg: 1.0 }
+      },
+
+      KCAL_POR_GRAMA: { proteina: 4, carboidrato: 4, gordura: 9 },
+      KCAL_POR_KG_GORDURA: 7700,
+
+      // Alerta quando a perda semanal estimada passar deste percentual do peso
+      PERDA_SEMANAL_MAX_PCT_PESO: 0.01,
+
+      // Corrida: MET líquido = velocidade (km/h) × fator, limitado entre min e max
+      CORRIDA: {
+        metPorKmh: 0.95,
+        metMin: 2.5,
+        metMax: 18,
+        metSemDistancia: 8.0,
+        diasPadrao: 3,
+        minutosPadrao: 40,
+        kmPadrao: 6
+      },
+
+      AGUA_ML_POR_KG: 35,
+      AGUA_ML_POR_HORA_TREINO: 500,
+      AGUA_ARREDONDAMENTO_ML: 50,
+      ML_POR_COPO: 250,
+
+      // MET líquido (já descontado o repouso). Valores médios aproximados.
+      ATIVIDADES: [
+        { id: 'musculacao', nome: 'Musculação', met: 4.5, diasPadrao: 4, minutosPadrao: 60 },
+        { id: 'corrida', nome: 'Corrida', corrida: true },
+        { id: 'caminhada', nome: 'Caminhada', met: 2.8, diasPadrao: 4, minutosPadrao: 45 },
+        { id: 'luta', nome: 'Luta', met: 7.5, diasPadrao: 3, minutosPadrao: 60 },
+        { id: 'natacao', nome: 'Natação', met: 7.0, diasPadrao: 2, minutosPadrao: 45 },
+        { id: 'futebol', nome: 'Futebol', met: 6.0, diasPadrao: 2, minutosPadrao: 60 },
+        { id: 'voleibol', nome: 'Voleibol', met: 3.5, diasPadrao: 2, minutosPadrao: 60 },
+        { id: 'ciclismo', nome: 'Ciclismo', met: 6.5, diasPadrao: 3, minutosPadrao: 50 },
+        { id: 'basquete', nome: 'Basquete', met: 5.5, diasPadrao: 2, minutosPadrao: 60 },
+        { id: 'hit', nome: 'HIT (High Intensity Training)', met: 8.0, diasPadrao: 3, minutosPadrao: 30 }
+      ]
+    });
+
+    const ATIVIDADES_POR_ID = Object.freeze(
+      Object.fromEntries(CONFIG.ATIVIDADES.map(a => [a.id, a]))
+    );
+
+    /* ==========================================================================
+       FUNÇÕES UTILITÁRIAS (puras)
+       ========================================================================== */
+    const clamp = (valor, min, max) => Math.min(max, Math.max(min, valor));
+    const formatarInteiro = n => Math.round(n).toLocaleString('pt-BR');
+    const formatarDecimal = (n, casas = 1) => n.toFixed(casas).replace('.', ',');
+    const formatarPorcentagem = x => `${Math.round(x * 100)}%`;
+    const formatarGramasPorKg = n =>
+      n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+
+    function formatarRitmo(minutos, km) {
+      if (!minutos || !km || km <= 0) return '--:--';
+      const minutosTotais = minutos / km;
+      let min = Math.floor(minutosTotais);
+      let seg = Math.round((minutosTotais - min) * 60);
+      if (seg === 60) {
+        min += 1;
+        seg = 0;
+      }
+      return `${min}:${String(seg).padStart(2, '0')} min/km`;
+    }
+
+    /**
+     * MET líquido da Corrida. Com distância, usa a velocidade média.
+     * Sem distância, usa o valor padrão.
+     */
+    function metLiquidoCorrida(minutos, km) {
+      if (km > 0 && minutos > 0) {
+        const velKmh = km / (minutos / 60);
+        const netMET = clamp(velKmh * CONFIG.CORRIDA.metPorKmh, CONFIG.CORRIDA.metMin, CONFIG.CORRIDA.metMax);
+        return { comDistancia: true, velKmh, netMET, pace: formatarRitmo(minutos, km) };
+      }
+      return { comDistancia: false, velKmh: null, netMET: CONFIG.CORRIDA.metSemDistancia, pace: null };
+    }
+
+    /* ==========================================================================
+       CÁLCULO (função pura: não acessa o DOM)
+       ========================================================================== */
+
+    /**
+     * @param {object} entrada
+     * @param {'male'|'female'} entrada.sexo
+     * @param {number} entrada.idade
+     * @param {number} entrada.peso        kg
+     * @param {number} entrada.altura      cm
+     * @param {number} entrada.fatorRotina
+     * @param {'cut'|'recomp'|'bulk'} entrada.objetivo
+     * @param {Array<{id: string, dias: number, minutos: number, km?: number}>} entrada.treinos
+     * @returns {{erro: string} | object}
+     */
+    function calcularPlano({ sexo, idade, peso, altura, fatorRotina, objetivo, treinos, macrosPersonalizados = null }) {
+      const L = CONFIG.LIMITES;
+      const dentro = (valor, lim) => Number.isFinite(valor) && valor >= lim.min && valor <= lim.max;
+
+      if (!dentro(idade, L.idade)) {
+        return { erro: `Informe uma idade válida entre ${L.idade.min} e ${L.idade.max} anos.` };
+      }
+      if (!dentro(peso, L.peso)) {
+        return { erro: `Informe um peso válido entre ${L.peso.min} kg e ${L.peso.max} kg.` };
+      }
+      if (!dentro(altura, L.altura)) {
+        return { erro: `Informe uma altura válida entre ${L.altura.min} cm e ${L.altura.max} cm.` };
+      }
+
+      // 1. Atividades físicas
+      const itens = [];
+      for (const t of treinos) {
+        const atv = ATIVIDADES_POR_ID[t.id];
+        if (!Number.isInteger(t.dias) || !dentro(t.dias, L.dias)) {
+          return { erro: `Informe uma frequência válida (número inteiro de ${L.dias.min} a ${L.dias.max} dias/sem) para ${atv.nome}.` };
+        }
+        if (!dentro(t.minutos, L.minutos)) {
+          return { erro: `Informe uma duração válida (${L.minutos.min} a ${L.minutos.max} min) para ${atv.nome}.` };
+        }
+
+        let met = atv.met;
+        let corrida = null;
+        let km = null;
+        if (atv.corrida) {
+          km = t.km ?? 0;
+          if (!dentro(km, L.km)) {
+            return { erro: `Informe uma distância válida (${L.km.min} a ${L.km.max} km) para Corrida ou deixe em branco.` };
+          }
+          corrida = metLiquidoCorrida(t.minutos, km);
+          met = corrida.netMET;
+        }
+
+        const kcalSessao = met * peso * (t.minutos / 60);
+        const kcalSemana = kcalSessao * t.dias;
+        itens.push({
+          nome: atv.nome,
+          dias: t.dias,
+          minutos: t.minutos,
+          minSemana: t.minutos * t.dias,
+          km,
+          corrida,
+          kcalSessao,
+          kcalSemana,
+          kcalDia: kcalSemana / 7
+        });
+      }
+
+      const treinoKcalSemana = itens.reduce((soma, i) => soma + i.kcalSemana, 0);
+      const treinoMinSemana = itens.reduce((soma, i) => soma + i.minSemana, 0);
+      const treinoDiarioKcal = treinoKcalSemana / 7;
+      const treinoDiarioMin = treinoMinSemana / 7;
+
+      // 2. TMB e GET
+      const tmb = 10 * peso + 6.25 * altura - 5 * idade + CONFIG.TMB_AJUSTE_SEXO[sexo];
+      const baseDiariaKcal = tmb * fatorRotina;
+      const get = baseDiariaKcal + treinoDiarioKcal;
+
+      // 3. Ajuste calórico (percentual do GET, limitado ao intervalo do objetivo)
+      const O = CONFIG.OBJETIVOS[objetivo];
+      const brutoKcal = Math.round(get * O.percentual);
+      const delta = clamp(brutoKcal, O.minKcal, O.maxKcal);
+      const alvo = objetivo === 'bulk' ? get + delta : get - delta;
+      const ajusteLimitado = delta !== brutoKcal;
+      const pctEfetivo = delta / get;
+
+      // 4. Perda semanal estimada (apenas quando há déficit)
+      const perdaSemanalKg = objetivo === 'bulk' ? 0 : (get - alvo) * 7 / CONFIG.KCAL_POR_KG_GORDURA;
+      const perdaPctPeso = perdaSemanalKg / peso;
+
+      // 5. Macronutrientes: proteína e gordura por kg; carboidrato recebe o restante
+      const K = CONFIG.KCAL_POR_GRAMA;
+      // Modo avançado: g/kg personalizados substituem os padrões do objetivo
+      const proteinaGKg = macrosPersonalizados ? macrosPersonalizados.proteinaGKg : O.proteinaGKg;
+      const gorduraGKg = macrosPersonalizados ? macrosPersonalizados.gorduraGKg : O.gorduraGKg;
+      const proteinaG = peso * proteinaGKg;
+      const gorduraG = peso * gorduraGKg;
+      const proteinaKcal = proteinaG * K.proteina;
+      const gorduraKcal = gorduraG * K.gordura;
+      const sobraKcal = alvo - proteinaKcal - gorduraKcal;
+      const carboG = Math.max(0, sobraKcal) / K.carboidrato;
+      const carboKcal = carboG * K.carboidrato;
+      const macrosExcedemKcal = Math.max(0, -sobraKcal);
+
+      const totalKcal = proteinaKcal + gorduraKcal + carboKcal || 1;
+      const proteinaPct = Math.round((proteinaKcal / totalKcal) * 100);
+      const gorduraPct = Math.round((gorduraKcal / totalKcal) * 100);
+      const carboPct = Math.max(0, 100 - proteinaPct - gorduraPct);
+
+      // 6. Água (arredondada para múltiplos de 50 ml)
+      const aguaBaseMl = peso * CONFIG.AGUA_ML_POR_KG;
+      const aguaTreinoMl = (treinoDiarioMin / 60) * CONFIG.AGUA_ML_POR_HORA_TREINO;
+      const aguaMl = Math.round((aguaBaseMl + aguaTreinoMl) / CONFIG.AGUA_ARREDONDAMENTO_ML) * CONFIG.AGUA_ARREDONDAMENTO_ML;
+
+      return {
+        peso,
+        proteinaGKg,
+        gorduraGKg,
+        tmb,
+        baseDiariaKcal,
+        treinoDiarioKcal,
+        get,
+        objetivo,
+        brutoKcal,
+        delta,
+        alvo,
+        ajusteLimitado,
+        pctEfetivo,
+        abaixoDaTmb: objetivo !== 'bulk' && alvo < tmb,
+        perdaSemanalKg,
+        perdaPctPeso,
+        alertaPerda: perdaPctPeso > CONFIG.PERDA_SEMANAL_MAX_PCT_PESO,
+        itens,
+        macros: {
+          proteina: { g: proteinaG, kcal: proteinaKcal, pct: proteinaPct },
+          carbo: { g: carboG, kcal: carboKcal, pct: carboPct },
+          gordura: { g: gorduraG, kcal: gorduraKcal, pct: gorduraPct }
+        },
+        macrosExcedemKcal,
+        agua: {
+          ml: aguaMl,
+          baseMl: aguaBaseMl,
+          treinoMl: aguaTreinoMl,
+          copos: Math.round(aguaMl / CONFIG.ML_POR_COPO)
+        }
+      };
+    }
+
+    /* ==========================================================================
+       INTERFACE (executa apenas no navegador)
+       ========================================================================== */
+
+    /** Valores que aparecem em textos da página, vindos de CONFIG. */
+    function valoresTextuais() {
+      const C = CONFIG;
+      const O = C.OBJETIVOS;
+      return {
+        'cut-pct': formatarPorcentagem(O.cut.percentual),
+        'cut-min': String(O.cut.minKcal),
+        'cut-max': String(O.cut.maxKcal),
+        'recomp-pct': formatarPorcentagem(O.recomp.percentual),
+        'recomp-min': String(O.recomp.minKcal),
+        'recomp-max': String(O.recomp.maxKcal),
+        'bulk-pct': formatarPorcentagem(O.bulk.percentual),
+        'bulk-min': String(O.bulk.minKcal),
+        'bulk-max': String(O.bulk.maxKcal),
+        'kcal-proteina': String(C.KCAL_POR_GRAMA.proteina),
+        'kcal-carboidrato': String(C.KCAL_POR_GRAMA.carboidrato),
+        'kcal-gordura': String(C.KCAL_POR_GRAMA.gordura),
+        'agua-kg': String(C.AGUA_ML_POR_KG),
+        'agua-hora': String(C.AGUA_ML_POR_HORA_TREINO),
+        'run-met-min': formatarDecimal(C.CORRIDA.metMin, 1),
+        'run-met-max': formatarDecimal(C.CORRIDA.metMax, 1)
+      };
+    }
+
+    function preencherValoresTextuais() {
+      const valores = valoresTextuais();
+      document.querySelectorAll('[data-fill]').forEach(el => {
+        el.textContent = valores[el.dataset.fill];
+      });
+    }
+
+    /** Renderiza os cards das atividades a partir de CONFIG.ATIVIDADES. */
+    function renderizarCards() {
+      const container = document.getElementById('workouts-grid');
+      container.innerHTML = CONFIG.ATIVIDADES.map(atv => {
+        const cabecalhoMet = atv.corrida
+          ? 'MET dinâmico'
+          : `${formatarDecimal(atv.met, 1)} MET líq.`;
+
+        const campos = atv.corrida
+          ? `
+            <div class="workout-fields-3">
+              <div class="input-group">
+                <label class="label-title" for="days-${atv.id}">Dias/sem</label>
+                <div class="input-wrapper">
+                  <input type="number" id="days-${atv.id}" class="input-field input-field-compact" value="${CONFIG.CORRIDA.diasPadrao}" min="${CONFIG.LIMITES.dias.min}" max="${CONFIG.LIMITES.dias.max}" step="1" />
+                  <span class="input-unit" aria-hidden="true">d</span>
+                </div>
+              </div>
+              <div class="input-group">
+                <label class="label-title" for="mins-${atv.id}">Tempo</label>
+                <div class="input-wrapper">
+                  <input type="number" id="mins-${atv.id}" class="input-field input-field-compact" value="${CONFIG.CORRIDA.minutosPadrao}" min="${CONFIG.LIMITES.minutos.min}" max="${CONFIG.LIMITES.minutos.max}" step="1" />
+                  <span class="input-unit" aria-hidden="true">min</span>
+                </div>
+              </div>
+              <div class="input-group">
+                <label class="label-title" for="km-${atv.id}">Distância</label>
+                <div class="input-wrapper">
+                  <input type="number" id="km-${atv.id}" class="input-field input-field-compact" value="${CONFIG.CORRIDA.kmPadrao}" min="${CONFIG.LIMITES.km.min}" max="${CONFIG.LIMITES.km.max}" step="0.1" placeholder="Opcional" />
+                  <span class="input-unit" aria-hidden="true">km</span>
+                </div>
+              </div>
+            </div>
+            <div id="run-live-summary" class="run-live-summary"></div>
+          `
+          : `
+            <div class="workout-fields-2">
+              <div class="input-group">
+                <label class="label-title" for="days-${atv.id}">Dias/sem</label>
+                <div class="input-wrapper">
+                  <input type="number" id="days-${atv.id}" class="input-field input-field-compact" value="${atv.diasPadrao}" min="${CONFIG.LIMITES.dias.min}" max="${CONFIG.LIMITES.dias.max}" step="1" />
+                  <span class="input-unit" aria-hidden="true">dias</span>
+                </div>
+              </div>
+              <div class="input-group">
+                <label class="label-title" for="mins-${atv.id}">Tempo/treino</label>
+                <div class="input-wrapper">
+                  <input type="number" id="mins-${atv.id}" class="input-field input-field-compact" value="${atv.minutosPadrao}" min="${CONFIG.LIMITES.minutos.min}" max="${CONFIG.LIMITES.minutos.max}" step="1" />
+                  <span class="input-unit" aria-hidden="true">min</span>
+                </div>
+              </div>
+            </div>
+          `;
+
+        return `
+          <div class="workout-card" data-workout="${atv.id}">
+            <div class="workout-header" role="checkbox" aria-checked="false" tabindex="0" data-toggle="${atv.id}">
+              <div class="workout-left">
+                <span class="workout-checkbox" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                <span class="workout-name">${atv.nome}</span>
+              </div>
+              <span class="met-badge" id="badge-${atv.id}">${cabecalhoMet}</span>
+            </div>
+            <div class="workout-body">
+              ${campos}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /** Liga cliques e teclado (Enter e Espaço) aos cabeçalhos dos cards. */
+    function configurarCards() {
+      document.querySelectorAll('.workout-header').forEach(header => {
+        const alternar = () => {
+          const id = header.dataset.toggle;
+          const card = header.closest('.workout-card');
+          definirAtivo(card, !card.classList.contains('active'));
+          if (id === 'corrida') atualizarResumoCorrida();
+        };
+
+        header.addEventListener('click', alternar);
+        header.addEventListener('keydown', e => {
+          // Div com role="checkbox" não tem clique nativo com Espaço: tratamos aqui
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            alternar();
+          }
+        });
+      });
+
+      ['days-corrida', 'mins-corrida', 'km-corrida', 'weight'].forEach(id => {
+        document.getElementById(id).addEventListener('input', atualizarResumoCorrida);
+      });
+    }
+
+    function definirAtivo(card, ativo) {
+      card.classList.toggle('active', ativo);
+      card.querySelector('.workout-header').setAttribute('aria-checked', String(ativo));
+    }
+
+    /** Atualiza o resumo em tempo real do card de Corrida (sem anúncio a cada tecla). */
+    function atualizarResumoCorrida() {
+      const resumo = document.getElementById('run-live-summary');
+      const badge = document.getElementById('badge-corrida');
+      if (!resumo || !badge) return;
+
+      const valor = id => parseFloat(document.getElementById(id).value) || 0;
+      const dias = valor('days-corrida');
+      const minutos = valor('mins-corrida');
+      const km = valor('km-corrida');
+      const peso = valor('weight');
+
+      if (minutos <= 0) {
+        badge.textContent = `${formatarDecimal(CONFIG.CORRIDA.metSemDistancia, 1)} MET líq.`;
+        resumo.innerHTML = 'Informe o <strong>tempo</strong> (e a distância em km, se souber) para ver ritmo e gasto calórico.';
+        return;
+      }
+
+      const run = metLiquidoCorrida(minutos, km);
+      badge.textContent = `${formatarDecimal(run.netMET, 1)} MET líq.`;
+
+      const linhaTopo = run.comDistancia
+        ? `<div class="run-live-grid">
+             <span>Ritmo: <strong>${run.pace}</strong></span>
+             <span>Velocidade: <strong>${formatarDecimal(run.velKmh, 1)} km/h</strong></span>
+             <span>MET líq.: <strong>${formatarDecimal(run.netMET, 1)}</strong></span>
+           </div>`
+        : `<div class="run-live-grid">
+             <span>Usando padrão: <strong>${formatarDecimal(CONFIG.CORRIDA.metSemDistancia, 1)} MET líq.</strong> (preencha km para cálculo por velocidade)</span>
+           </div>`;
+
+      if (peso >= CONFIG.LIMITES.peso.min && peso <= CONFIG.LIMITES.peso.max) {
+        const kcalSessao = run.netMET * peso * (minutos / 60);
+        const kcalSemana = kcalSessao * Math.max(1, dias);
+        resumo.innerHTML = `
+          ${linhaTopo}
+          <div class="run-live-kcal">
+            Estimativa: ~${formatarInteiro(kcalSessao)} kcal/treino • ~${formatarInteiro(kcalSemana)} kcal/semana
+          </div>`;
+      } else {
+        resumo.innerHTML = `
+          ${linhaTopo}
+          <div style="color: var(--text-muted);">
+            Preencha seu <strong>peso</strong> na Seção 1 para ver o gasto estimado em kcal.
+          </div>`;
+      }
+    }
+
+    /** Tooltip da Recomposição: abre por clique, Escape fecha. Teclado usa o botão nativo. */
+    function configurarTooltipRecomp() {
+      const wrapper = document.getElementById('recomp-tooltip-wrapper');
+      const btn = document.getElementById('recomp-info-btn');
+
+      const definirAberto = aberto => {
+        wrapper.classList.toggle('open', aberto);
+        btn.setAttribute('aria-expanded', String(aberto));
+      };
+
+      // preventDefault impede que o clique no botão, dentro do <label>, selecione o radio
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        definirAberto(!wrapper.classList.contains('open'));
+      });
+
+      document.addEventListener('click', e => {
+        if (!wrapper.contains(e.target)) definirAberto(false);
+      });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && wrapper.classList.contains('open')) {
+          definirAberto(false);
+          btn.focus();
+        }
+      });
+    }
+
+    function mostrarErro(mensagem) {
+      const box = document.getElementById('error-box');
+      const texto = document.getElementById('error-text');
+      if (mensagem) {
+        texto.textContent = mensagem;
+        box.classList.add('visible');
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        box.classList.remove('visible');
+      }
+    }
+
+    function renderizarResultado(r) {
+      const el = id => document.getElementById(id);
+      const O = CONFIG.OBJETIVOS[r.objetivo];
+      const secar = r.objetivo === 'cut';
+      const recomp = r.objetivo === 'recomp';
+      const bulk = r.objetivo === 'bulk';
+
+      el('res-tmb').textContent = formatarInteiro(r.tmb);
+      el('res-get').textContent = formatarInteiro(r.get);
+      el('res-get-breakdown').textContent =
+        `Rotina base: ${formatarInteiro(r.baseDiariaKcal)} kcal + Treinos: ${formatarInteiro(r.treinoDiarioKcal)} kcal/dia`;
+      el('res-target').textContent = formatarInteiro(r.alvo);
+
+      // Subtítulo, pílula e descrição, com o percentual efetivo (não o nominal)
+      const pill = el('res-delta-pill');
+      const pctEfetivo = Math.round(r.pctEfetivo * 100);
+      const nota = r.ajusteLimitado
+        ? ` (ajustado ao intervalo de ${O.minKcal} a ${O.maxKcal} kcal/dia)`
+        : '';
+
+      if (secar) {
+        el('result-goal-subtitle').textContent = 'Plano focado em Secar (Perda de Gordura)';
+        pill.className = 'delta-pill cut';
+        pill.textContent = `Subtrair ${formatarInteiro(r.delta)} kcal/dia do GET`;
+        el('res-target-desc').textContent = `Déficit efetivo de ~${pctEfetivo}% do GET${nota}.`;
+      } else if (recomp) {
+        el('result-goal-subtitle').textContent = 'Plano focado em Recomposição Corporal';
+        pill.className = 'delta-pill recomp';
+        pill.textContent = `Subtrair ${formatarInteiro(r.delta)} kcal/dia do GET`;
+        el('res-target-desc').textContent = `Déficit suave de ~${pctEfetivo}% do GET${nota}, com proteína alta.`;
+      } else {
+        el('result-goal-subtitle').textContent = 'Plano focado em Ganhar Massa Muscular';
+        pill.className = 'delta-pill bulk';
+        pill.textContent = `Somar +${formatarInteiro(r.delta)} kcal/dia ao GET`;
+        el('res-target-desc').textContent = `Superávit efetivo de ~${pctEfetivo}% do GET${nota}.`;
+      }
+
+      // Detalhamento dos treinos
+      const caixa = el('workout-summary-box');
+      const lista = el('workout-summary-list');
+      if (r.itens.length > 0) {
+        caixa.classList.add('visible');
+        const totalSemana = r.itens.reduce((s, i) => s + i.kcalSemana, 0);
+        el('workout-summary-total').textContent =
+          `Total: ${formatarInteiro(totalSemana)} kcal/sem (+${formatarInteiro(r.treinoDiarioKcal)} kcal/dia no GET)`;
+
+        lista.innerHTML = r.itens.map(i => {
+          const extra = i.corrida && i.corrida.comDistancia
+            ? ` • ${formatarDecimal(i.km * i.dias, 1)} km/sem • Ritmo ${i.corrida.pace} (${formatarDecimal(i.corrida.velKmh, 1)} km/h)`
+            : '';
+          return `
+            <div class="workout-summary-row">
+              <div>
+                <div class="workout-summary-name">${i.nome}</div>
+                <div class="workout-summary-meta">${i.dias}x/sem • ${i.minutos} min/treino (${i.minSemana} min/sem)${extra}</div>
+              </div>
+              <div class="workout-summary-kcal">
+                ${formatarInteiro(i.kcalSessao)} kcal/treino
+                <span>${formatarInteiro(i.kcalSemana)} kcal/sem (+${formatarInteiro(i.kcalDia)} kcal/dia)</span>
+              </div>
+            </div>`;
+        }).join('');
+      } else {
+        caixa.classList.remove('visible');
+        lista.innerHTML = '';
+      }
+
+      // Alertas
+      el('tmb-warning').classList.toggle('visible', r.abaixoDaTmb);
+
+      el('rate-warning').classList.toggle('visible', r.alertaPerda);
+      if (r.alertaPerda) {
+        el('rate-warning-text').innerHTML =
+          `<strong>Atenção ao ritmo:</strong> a perda estimada é de ~${formatarDecimal(r.perdaSemanalKg, 2)} kg por semana ` +
+          `(${formatarDecimal(r.perdaPctPeso * 100, 2)}% do peso). O recomendado é até ${formatarPorcentagem(CONFIG.PERDA_SEMANAL_MAX_PCT_PESO)} do peso por semana; ` +
+          `considere mais treino e um déficit menor.`;
+      }
+
+      el('macro-warning').classList.toggle('visible', r.macrosExcedemKcal > 0);
+      if (r.macrosExcedemKcal > 0) {
+        el('macro-warning-text').innerHTML =
+          `<strong>Macronutrientes acima da meta:</strong> proteína e gordura somam ${formatarInteiro(r.macros.proteina.kcal + r.macros.gordura.kcal)} kcal, ` +
+          `acima da meta de ${formatarInteiro(r.alvo)} kcal. O carboidrato foi zerado. Considere reduzir a proteína ou a gordura, ou ajustar a meta.`;
+      }
+
+      el('recomp-note').classList.toggle('visible', recomp);
+
+      // Macronutrientes
+      const m = r.macros;
+      el('res-protein-g').textContent = formatarInteiro(m.proteina.g);
+      el('res-protein-kcal').textContent = formatarInteiro(m.proteina.kcal);
+      el('res-protein-pct').textContent = `${m.proteina.pct}%`;
+      el('res-protein-ratio').textContent = `${formatarGramasPorKg(r.proteinaGKg)} g/kg`;
+
+      el('res-carbs-g').textContent = formatarInteiro(m.carbo.g);
+      el('res-carbs-kcal').textContent = formatarInteiro(m.carbo.kcal);
+      el('res-carbs-pct').textContent = `${m.carbo.pct}%`;
+      el('res-carbs-ratio').textContent = `${formatarGramasPorKg(m.carbo.g / r.peso)} g/kg`;
+
+      el('res-fat-g').textContent = formatarInteiro(m.gordura.g);
+      el('res-fat-kcal').textContent = formatarInteiro(m.gordura.kcal);
+      el('res-fat-pct').textContent = `${m.gordura.pct}%`;
+      el('res-fat-ratio').textContent = `${formatarGramasPorKg(r.gorduraGKg)} g/kg`;
+
+      el('bar-protein').style.width = `${m.proteina.pct}%`;
+      el('bar-carbs').style.width = `${m.carbo.pct}%`;
+      el('bar-fat').style.width = `${m.gordura.pct}%`;
+
+      // Água
+      const a = r.agua;
+      el('res-water-l').textContent = (a.ml / 1000).toFixed(2).replace('.', ',');
+      el('res-water-ml').textContent = formatarInteiro(a.ml);
+      el('res-water-cups').textContent = `≈ ${a.copos} copos de ${CONFIG.ML_POR_COPO} ml`;
+      el('res-water-detail').textContent =
+        `Base: ${formatarInteiro(a.baseMl)} ml + Treinos: ${formatarInteiro(a.treinoMl)} ml`;
+
+      el('resultado-anuncio').textContent = `Resultado calculado. Meta diária de ${formatarInteiro(r.alvo)} kcal.`;
+
+      // Guarda o último resultado e atualiza a prévia de carboidratos e o plano de dieta
+      ultimoResultado = r;
+      atualizarPreviaCarbos();
+      if (planoVisivel) gerarEExibirPlano();
+    }
+
+    function iniciarInterface() {
+      const form = document.getElementById('calc-form');
+      const L = CONFIG.LIMITES;
+
+      // Limites dos campos vêm das constantes
+      for (const [id, lim] of [['age', L.idade], ['weight', L.peso], ['height', L.altura]]) {
+        const campo = document.getElementById(id);
+        campo.min = lim.min;
+        campo.max = lim.max;
+      }
+
+      preencherValoresTextuais();
+      renderizarCards();
+      configurarCards();
+      configurarTooltipRecomp();
+      atualizarResumoCorrida();
+
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        mostrarErro('');
+
+        const treinos = [];
+        for (const atv of CONFIG.ATIVIDADES) {
+          const card = document.querySelector(`.workout-card[data-workout="${atv.id}"]`);
+          if (!card.classList.contains('active')) continue;
+
+          const t = {
+            id: atv.id,
+            dias: parseFloat(document.getElementById(`days-${atv.id}`).value),
+            minutos: parseFloat(document.getElementById(`mins-${atv.id}`).value)
+          };
+          if (atv.corrida) {
+            const kmValor = document.getElementById('km-corrida').value;
+            t.km = kmValor === '' ? 0 : parseFloat(kmValor);
+          }
+          treinos.push(t);
+        }
+
+        const resultado = calcularPlano({
+          sexo: form.querySelector('input[name="sex"]:checked').value,
+          idade: parseFloat(document.getElementById('age').value),
+          peso: parseFloat(document.getElementById('weight').value),
+          altura: parseFloat(document.getElementById('height').value),
+          fatorRotina: parseFloat(form.querySelector('input[name="routine"]:checked').value),
+          objetivo: form.querySelector('input[name="goal"]:checked').value,
+          treinos,
+          macrosPersonalizados: lerMacrosAvancados()
+        });
+
+        if (resultado.erro) {
+          mostrarErro(resultado.erro);
+          return;
+        }
+
+        renderizarResultado(resultado);
+        const secao = document.getElementById('results-section');
+        secao.classList.add('visible');
+        secao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', limparTudo);
+      document.getElementById('btn-reiniciar').addEventListener('click', () => {
+        apagarEstadoSalvo();
+        window.location.reload();
+      });
+
+      // Dados antigos do localStorage (versões anteriores) não são mais usados
+      try { localStorage.removeItem(CHAVE_ESTADO); } catch (_) { /* sem acesso ao armazenamento */ }
+
+      iniciarDieta();
+      restaurarEstado();
+    }
+
+    /* ==========================================================================
+       BASE DE ALIMENTOS (Guia de Alimentos e Regras para Montagem de Dieta)
+       Valores por 100 g: p = proteína, c = carboidrato, gord = gordura (g).
+       A kcal é calculada pelos macros (4/4/9). Itens com "estimativa",
+       "adicionado" ou "média da faixa" devem ser conferidos antes de usar.
+       ========================================================================== */
+    const GRUPOS_ALIMENTARES = {
+      proteina: 'Fontes de proteína',
+      carboidrato: 'Fontes de carboidrato',
+      fruta: 'Frutas',
+      gordura: 'Gorduras boas',
+      vegetal: 'Vegetais e legumes'
+    };
+
+    const NOME_TAG = { cafe: 'Café', almoco: 'Almoço', lanche: 'Lanche', jantar: 'Jantar' };
+    const NOME_OBJETIVO = { cut: 'Secar', recomp: 'Recomposição corporal', bulk: 'Ganhar massa muscular' };
+
+    const ALIMENTOS = Object.freeze([
+      // Proteínas
+      { id: 'frango', nome: 'Peito de frango grelhado/cozido', grupo: 'proteina', tags: ['almoco', 'jantar'], p: 31, c: 0, gord: 3.5, passo: 10, min: 80, max: 300 },
+      { id: 'patinho', nome: 'Carne moída magra (patinho)', grupo: 'proteina', tags: ['almoco', 'jantar'], p: 26, c: 0, gord: 7, passo: 10, min: 80, max: 300 },
+      { id: 'peixe', nome: 'Filé de peixe (tilápia/merluza)', grupo: 'proteina', tags: ['almoco', 'jantar'], p: 26, c: 0, gord: 2.5, passo: 10, min: 80, max: 300 },
+      { id: 'ovo', nome: 'Ovo inteiro cozido/mexido', grupo: 'proteina', tags: ['cafe', 'lanche'], p: 13, c: 1.2, gord: 10, passo: 50, min: 50, max: 200, caseira: { nome: 'un.', g: 50 }, nota: '1 un. ≈ 50 g' },
+      { id: 'whey', nome: 'Whey protein', grupo: 'proteina', tags: ['lanche'], p: 80, c: 10, gord: 5, passo: 30, min: 30, max: 60, caseira: { nome: 'dose(s)', g: 30 }, nota: '1 dose = 30 g' },
+      { id: 'iogurte', nome: 'Iogurte natural', grupo: 'proteina', tags: ['cafe', 'lanche'], p: 4, c: 5, gord: 1.75, passo: 10, min: 100, max: 300, nota: 'gordura: média da faixa' },
+      { id: 'queijo', nome: 'Queijo minas frescal ou muçarela', grupo: 'proteina', tags: ['cafe', 'lanche'], p: 20, c: 3, gord: 21, passo: 10, min: 20, max: 150, nota: 'valores médios da faixa' },
+      { id: 'atum', nome: 'Atum em lata (escorrido)', grupo: 'proteina', tags: ['lanche', 'jantar'], p: 26, c: 0, gord: 4.5, passo: 10, min: 50, max: 150, nota: 'gordura: média da faixa' },
+      { id: 'leite', nome: 'Leite desnatado (adicionado)', grupo: 'proteina', tags: ['cafe', 'lanche'], p: 3.3, c: 4.9, gord: 0.1, passo: 50, min: 100, max: 400, caseira: { nome: 'copo(s) de 200 ml', g: 200 }, nota: 'adicionado; valores aproximados' },
+
+      // Carboidratos
+      { id: 'arroz', nome: 'Arroz branco ou integral cozido', grupo: 'carboidrato', tags: ['almoco', 'jantar'], p: 2.5, c: 27, gord: 0.5, passo: 10, min: 60, max: 350, caseira: { nome: 'colher(es) de sopa', g: 25 }, nota: 'carboidrato: média da faixa' },
+      { id: 'feijao', nome: 'Feijão carioca/preto cozido (com caldo)', grupo: 'carboidrato', tags: ['almoco', 'jantar'], p: 4.8, c: 13.6, gord: 0.5, passo: 10, min: 60, max: 300 },
+      { id: 'batata', nome: 'Batata inglesa cozida/assada', grupo: 'carboidrato', tags: ['almoco', 'jantar'], p: 1.2, c: 11.9, gord: 0.1, passo: 10, min: 100, max: 500 },
+      { id: 'batata-doce', nome: 'Batata-doce cozida', grupo: 'carboidrato', tags: ['almoco', 'jantar', 'lanche'], p: 0.6, c: 18.4, gord: 0.1, passo: 10, min: 100, max: 400 },
+      { id: 'macarrao', nome: 'Macarrão cozido', grupo: 'carboidrato', tags: ['almoco', 'jantar'], p: 3.4, c: 26, gord: 0.5, passo: 10, min: 60, max: 350 },
+      { id: 'cuscuz', nome: 'Cuscuz de milho cozido', grupo: 'carboidrato', tags: ['cafe', 'lanche', 'jantar'], p: 2.2, c: 25, gord: 0.3, passo: 10, min: 60, max: 300 },
+      { id: 'tapioca', nome: 'Tapioca (goma hidratada)', grupo: 'carboidrato', tags: ['cafe', 'lanche'], p: 0, c: 60, gord: 0, passo: 10, min: 30, max: 200 },
+      { id: 'pao', nome: 'Pão francês ou de forma', grupo: 'carboidrato', tags: ['cafe', 'lanche'], p: 8.5, c: 54, gord: 2.5, passo: 25, min: 25, max: 200, caseira: { nome: 'un. (≈ 50 g)', g: 50 }, nota: 'medida da unidade: estimativa; aceita meia unidade' },
+      { id: 'aveia', nome: 'Aveia em flocos', grupo: 'carboidrato', tags: ['cafe', 'lanche'], p: 14, c: 66, gord: 8, passo: 5, min: 15, max: 80, caseira: { nome: 'colher(es) de sopa', g: 15 }, nota: 'medida caseira: estimativa' },
+      { id: 'mandioca', nome: 'Mandioca cozida (adicionado)', grupo: 'carboidrato', tags: ['almoco', 'jantar'], p: 0.6, c: 30, gord: 0.3, passo: 10, min: 100, max: 400, nota: 'adicionado; valores aproximados' },
+      { id: 'lentilha', nome: 'Lentilha cozida (adicionado)', grupo: 'carboidrato', tags: ['almoco', 'jantar'], p: 9, c: 20, gord: 0.4, passo: 10, min: 60, max: 300, nota: 'adicionado; valores aproximados' },
+      { id: 'grao', nome: 'Grão-de-bico cozido (adicionado)', grupo: 'carboidrato', tags: ['almoco', 'jantar'], p: 8.9, c: 27.4, gord: 2.6, passo: 10, min: 60, max: 300, nota: 'adicionado; valores aproximados' },
+
+      // Frutas
+      { id: 'banana', nome: 'Banana (prata ou nanica)', grupo: 'fruta', tags: ['cafe', 'lanche'], p: 1.3, c: 24.5, gord: 0.1, passo: 10, min: 50, max: 300, caseira: { nome: 'un. média (≈ 100 g)', g: 100 }, nota: 'medida da unidade: estimativa' },
+      { id: 'maca', nome: 'Maçã', grupo: 'fruta', tags: ['cafe', 'lanche'], p: 0.3, c: 15, gord: 0, passo: 10, min: 50, max: 300, caseira: { nome: 'un. média (≈ 130 g)', g: 130 }, nota: 'medida da unidade: estimativa' },
+      { id: 'mamao', nome: 'Mamão (formosa ou papaia)', grupo: 'fruta', tags: ['cafe', 'lanche'], p: 0.5, c: 10.5, gord: 0.1, passo: 10, min: 100, max: 400 },
+      { id: 'morango', nome: 'Morango', grupo: 'fruta', tags: ['cafe', 'lanche'], p: 0.9, c: 6.8, gord: 0.3, passo: 10, min: 50, max: 300 },
+      { id: 'laranja', nome: 'Laranja ou manga', grupo: 'fruta', tags: ['cafe', 'lanche'], p: 0.9, c: 13, gord: 0.2, passo: 10, min: 50, max: 300, nota: 'média entre as duas' },
+
+      // Gorduras boas
+      { id: 'azeite', nome: 'Azeite de oliva extra virgem', grupo: 'gordura', tags: ['almoco', 'jantar'], p: 0, c: 0, gord: 100, passo: 13, min: 13, max: 39, caseira: { nome: 'colher(es) de sopa', g: 13 }, nota: 'colher de sopa: estimativa' },
+      { id: 'pasta', nome: 'Pasta de amendoim integral', grupo: 'gordura', tags: ['cafe', 'lanche'], p: 26, c: 18, gord: 50, passo: 10, min: 10, max: 40, caseira: { nome: 'colher(es) de sopa', g: 15 }, nota: 'colher de sopa: estimativa' },
+      { id: 'castanha', nome: 'Castanha-do-pará, amendoim ou nozes', grupo: 'gordura', tags: ['lanche'], p: 17.5, c: 14, gord: 57.5, passo: 5, min: 10, max: 40, nota: 'valores médios da faixa' },
+      { id: 'abacate', nome: 'Abacate', grupo: 'gordura', tags: ['cafe', 'lanche'], p: 1.2, c: 6, gord: 8.4, passo: 10, min: 30, max: 150 },
+      { id: 'manteiga', nome: 'Manteiga ou requeijão', grupo: 'gordura', tags: ['cafe', 'lanche'], p: 5, c: 1.5, gord: 52.5, passo: 5, min: 5, max: 30, nota: 'valores médios da faixa' },
+
+      // Vegetais (volume e saciedade: não entram no cálculo de metas por peso)
+      { id: 'legumes', nome: 'Legumes (brócolis, cenoura, abobrinha…)', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 1.2, c: 5, gord: 0.2, passo: 10, min: 80, max: 150, fixo: 100, nota: 'porção fixa de 100 g; estimativa' },
+      { id: 'folhas', nome: 'Folhas (alface, rúcula, couve, espinafre)', grupo: 'vegetal', tags: ['almoco', 'jantar'], p: 0, c: 0, gord: 0, passo: 1, min: 0, max: 0, livre: true, nota: 'consumo livre, sem contagem de macros' }
+    ]);
+
+    const ALIMENTO_POR_ID = Object.freeze(Object.fromEntries(ALIMENTOS.map(a => [a.id, a])));
+
+    /* Distribuição do dia por refeição: a soma dos pesos de cada esquema é 1 */
+    const ESQUEMA_REFEICOES = Object.freeze({
+      3: [
+        { id: 'cafe', nome: 'Café da manhã', tag: 'cafe', peso: 0.30 },
+        { id: 'almoco', nome: 'Almoço', tag: 'almoco', peso: 0.40 },
+        { id: 'jantar', nome: 'Jantar', tag: 'jantar', peso: 0.30 }
+      ],
+      4: [
+        { id: 'cafe', nome: 'Café da manhã', tag: 'cafe', peso: 0.25 },
+        { id: 'almoco', nome: 'Almoço', tag: 'almoco', peso: 0.30 },
+        { id: 'lanche', nome: 'Lanche da tarde', tag: 'lanche', peso: 0.15 },
+        { id: 'jantar', nome: 'Jantar', tag: 'jantar', peso: 0.30 }
+      ],
+      5: [
+        { id: 'cafe', nome: 'Café da manhã', tag: 'cafe', peso: 0.20 },
+        { id: 'almoco', nome: 'Almoço', tag: 'almoco', peso: 0.30 },
+        { id: 'lanche', nome: 'Lanche da tarde', tag: 'lanche', peso: 0.15 },
+        { id: 'jantar', nome: 'Jantar', tag: 'jantar', peso: 0.25 },
+        { id: 'ceia', nome: 'Ceia', tag: 'lanche', peso: 0.10 }
+      ],
+      6: [
+        { id: 'cafe', nome: 'Café da manhã', tag: 'cafe', peso: 0.20 },
+        { id: 'lanche1', nome: 'Lanche da manhã', tag: 'lanche', peso: 0.10 },
+        { id: 'almoco', nome: 'Almoço', tag: 'almoco', peso: 0.25 },
+        { id: 'lanche2', nome: 'Lanche da tarde', tag: 'lanche', peso: 0.15 },
+        { id: 'jantar', nome: 'Jantar', tag: 'jantar', peso: 0.20 },
+        { id: 'ceia', nome: 'Ceia', tag: 'lanche', peso: 0.10 }
+      ]
+    });
+
+    /* Estado da seção de dieta */
+    let ultimoResultado = null;
+    let planoVisivel = false;
+    let planoAtual = null;
+    const CHAVE_ESTADO = 'calc-nutri-estado-v1';
+
+    /* ---------- Funções de macros ---------- */
+    const kcalDe = a => a.p * 4 + a.c * 4 + a.gord * 9;
+
+    const macrosDe = (a, gramas) => {
+      const f = gramas / 100;
+      return { p: a.p * f, c: a.c * f, gord: a.gord * f, k: kcalDe(a) * f };
+    };
+
+    const melhorPor = (lista, pontuacao) =>
+      lista.reduce((melhor, x) => (pontuacao(x) > pontuacao(melhor) ? x : melhor));
+
+    const somarMacros = lista =>
+      lista.reduce((s, m) => ({ p: s.p + m.p, c: s.c + m.c, gord: s.gord + m.gord, k: s.k + m.k }),
+        { p: 0, c: 0, gord: 0, k: 0 });
+
+    /**
+     * Monta uma refeição escolhendo, entre as combinações válidas, a que mais se
+     * aproxima da meta de proteína, carboidrato e gordura. Cada alimento usa só
+     * porções múltiplas do passo e dentro de mín./máx. Vegetais entram como
+     * porção fixa (legumes) ou livre (folhas) e não participam da busca.
+     */
+    function montarRefeicao(slot, alvo, selecionados) {
+      const naRefeicao = a => a.tags.includes(slot.tag);
+      const candidatos = grupo => selecionados.filter(a => a.grupo === grupo && naRefeicao(a));
+      const itens = [];
+      const faltas = [];
+      const soma = lista => lista.reduce((s, m) => ({ p: s.p + m.p, c: s.c + m.c, gord: s.gord + m.gord, k: s.k + m.k }),
+        { p: 0, c: 0, gord: 0, k: 0 });
+
+      // Vegetais: porção fixa de legumes e folhas à vontade
+      const legumes = selecionados.find(a => a.id === 'legumes');
+      if (legumes && naRefeicao(legumes)) {
+        itens.push({ alimento: legumes, g: legumes.fixo, m: macrosDe(legumes, legumes.fixo) });
+      }
+      const folhas = selecionados.find(a => a.id === 'folhas');
+      if (folhas && naRefeicao(folhas)) {
+        itens.push({ alimento: folhas, g: 0, m: { p: 0, c: 0, gord: 0, k: 0 } });
+      }
+      const base = soma(itens.map(i => i.m));
+
+      // Grade de porções válidas por alimento (no máximo 20 valores, para manter a busca rápida)
+      const grade = a => {
+        const todos = [];
+        for (let g = a.min; g <= a.max + 1e-9; g += a.passo) todos.push(Math.round(g * 1000) / 1000);
+        if (todos.length <= 20) return todos;
+        const salto = Math.ceil(todos.length / 20);
+        return todos.filter((_, i) => i % salto === 0 || i === todos.length - 1);
+      };
+      const opcoes = lista => {
+        const opcoesLista = [null];
+        for (const a of lista) for (const g of grade(a)) opcoesLista.push({ a, g, m: macrosDe(a, g) });
+        return opcoesLista;
+      };
+
+      let carboidratos = candidatos('carboidrato');
+      if (!carboidratos.length && (slot.tag === 'cafe' || slot.tag === 'lanche')) {
+        carboidratos = candidatos('fruta');
+      }
+      const proteinas = candidatos('proteina');
+      const gorduras = candidatos('gordura');
+
+      if (!proteinas.length) faltas.push('proteína');
+      if (!carboidratos.length) faltas.push('carboidrato');
+      if (!gorduras.length && alvo.gord - base.gord > 2) faltas.push('gordura');
+
+      const alvoR = { p: alvo.p - base.p, c: alvo.c - base.c, gord: alvo.gord - base.gord };
+      const escala = { p: Math.max(alvo.p, 5), c: Math.max(alvo.c, 5), gord: Math.max(alvo.gord, 3) };
+
+      const OP = opcoes(proteinas);
+      const OC = opcoes(carboidratos);
+      const OG = opcoes(gorduras);
+
+      let melhor = null;
+      let melhorErro = Infinity;
+      for (const P of OP) {
+        const pp = P ? P.m.p : 0;
+        const pc = P ? P.m.c : 0;
+        const pg = P ? P.m.gord : 0;
+        for (const C of OC) {
+          const cp = C ? C.m.p : 0;
+          const cc = C ? C.m.c : 0;
+          const cg = C ? C.m.gord : 0;
+          for (const G of OG) {
+            const gp = G ? G.m.p : 0;
+            const gc = G ? G.m.c : 0;
+            const gg = G ? G.m.gord : 0;
+            const dp = (pp + cp + gp) - alvoR.p;
+            const dc = (pc + cc + gc) - alvoR.c;
+            const dg = (pg + cg + gg) - alvoR.gord;
+            const numItens = (P ? 1 : 0) + (C ? 1 : 0) + (G ? 1 : 0);
+            const erro = (dp / escala.p) ** 2 + (dc / escala.c) ** 2 + (dg / escala.gord) ** 2 + numItens * 0.0005;
+            if (erro < melhorErro) {
+              melhorErro = erro;
+              melhor = [P, C, G];
+            }
+          }
+        }
+      }
+
+      if (melhor) {
+        for (const x of melhor) {
+          if (x) itens.push({ alimento: x.a, g: x.g, m: x.m });
+        }
+      }
+
+      return { itens, faltas, soma: soma(itens.map(i => i.m)) };
+    }
+
+    /** Gera o plano do dia: divide a meta do resultado entre as refeições. */
+    function gerarPlanoDieta(resultado, numRefeicoes, idsAlimentos) {
+      const selecionados = idsAlimentos.map(id => ALIMENTO_POR_ID[id]);
+      const dia = {
+        p: resultado.macros.proteina.g,
+        c: resultado.macros.carbo.g,
+        gord: resultado.macros.gordura.g,
+        k: resultado.alvo
+      };
+
+      const refeicoes = ESQUEMA_REFEICOES[numRefeicoes].map(slot => {
+        const alvo = {
+          p: dia.p * slot.peso,
+          c: dia.c * slot.peso,
+          gord: dia.gord * slot.peso,
+          k: dia.k * slot.peso
+        };
+        return { slot, alvo, ...montarRefeicao(slot, alvo, selecionados) };
+      });
+
+      const total = somarMacros(refeicoes.map(rf => rf.soma));
+      return { objetivo: resultado.objetivo, numRefeicoes, dia, total, refeicoes };
+    }
+
+    /* ---------- Textos de saída ---------- */
+    function htmlDoPlano(plano) {
+      const d = plano.dia;
+      const t = plano.total;
+      const desvioPct = (real, meta) => (meta > 0 ? ((real - meta) / meta) * 100 : 0);
+      const txtPct = v => `${v > 0 ? '+' : ''}${formatarDecimal(v, 1)}%`;
+      const linha = (rotulo, m) =>
+        `<tr><td>${rotulo}</td><td>${formatarInteiro(m.k)}</td><td>${formatarInteiro(m.p)}</td><td>${formatarInteiro(m.c)}</td><td>${formatarInteiro(m.gord)}</td></tr>`;
+
+      const desvioKcal = desvioPct(t.k, d.k);
+      const tabela = `
+        <table class="plan-summary">
+          <thead>
+            <tr><th>Dia</th><th>kcal</th><th>Proteína (g)</th><th>Carboidrato (g)</th><th>Gordura (g)</th></tr>
+          </thead>
+          <tbody>
+            ${linha('Meta do dia', d)}
+            ${linha('Plano montado', t)}
+            <tr class="plan-diff"><td>Diferença</td><td>${txtPct(desvioKcal)}</td><td>${txtPct(desvioPct(t.p, d.p))}</td><td>${txtPct(desvioPct(t.c, d.c))}</td><td>${txtPct(desvioPct(t.gord, d.gord))}</td></tr>
+          </tbody>
+        </table>`;
+
+      const aviso = Math.abs(desvioKcal) > 5
+        ? `<div class="alert-box alert-info visible"><div>O plano ficou ${txtPct(desvioKcal)} em relação à meta de kcal. Isso acontece quando os alimentos marcados não conseguem cobrir a meta dentro das porções mínimas e máximas de cada um. Marque mais alimentos (principalmente fontes de carboidrato ou gordura) para aproximar o plano da meta.</div></div>`
+        : '';
+
+      const refeicoes = plano.refeicoes.map(rf => {
+        const itens = rf.itens.length
+          ? rf.itens.map(i => {
+              const a = i.alimento;
+              if (a.livre) {
+                return `<li><span class="plan-item-nome">${a.nome}</span><span class="plan-livre">à vontade</span></li>`;
+              }
+              const cas = a.caseira
+                ? `<span class="plan-caseira">≈ ${formatarDecimal(i.g / a.caseira.g, 1)} ${a.caseira.nome}</span>`
+                : '';
+              return `<li>
+                  <span class="plan-item-nome">${a.nome}</span>
+                  <span class="plan-item-qtd"><strong>${formatarInteiro(i.g)} g</strong>${cas}</span>
+                  <span class="plan-item-macros">P ${formatarDecimal(i.m.p)} • C ${formatarDecimal(i.m.c)} • G ${formatarDecimal(i.m.gord)} • ${formatarInteiro(i.m.k)} kcal</span>
+                </li>`;
+            }).join('')
+          : '<li class="plan-vazio">Nenhum alimento marcado para este horário.</li>';
+
+        const falta = rf.faltas.length
+          ? `<p class="plan-falta">Sem ${rf.faltas.join(' e ')} marcado para este horário.</p>`
+          : '';
+
+        return `<article class="plan-meal">
+            <header class="plan-meal-head">
+              <h4>${rf.slot.nome}</h4>
+              <span class="plan-meal-share">${Math.round(rf.slot.peso * 100)}% do dia</span>
+            </header>
+            <p class="plan-meta">Meta: <strong>${formatarInteiro(rf.alvo.k)} kcal</strong> • P ${formatarInteiro(rf.alvo.p)} g • C ${formatarInteiro(rf.alvo.c)} g • G ${formatarInteiro(rf.alvo.gord)} g</p>
+            <p class="plan-meta">Plano: <strong>${formatarInteiro(rf.soma.k)} kcal</strong> • P ${formatarInteiro(rf.soma.p)} g • C ${formatarInteiro(rf.soma.c)} g • G ${formatarInteiro(rf.soma.gord)} g</p>
+            ${falta}
+            <ul class="plan-items">${itens}</ul>
+          </article>`;
+      }).join('');
+
+      return `
+        <h3 class="print-title">Plano alimentar: ${NOME_OBJETIVO[plano.objetivo]}</h3>
+        ${tabela}
+        ${aviso}
+        <div class="plan-grid">${refeicoes}</div>
+        <p class="slider-note" style="margin-top: 14px;">Porções arredondadas para medidas práticas. Medidas caseiras são aproximadas. Valores do Guia de Alimentos (TACO/TBCA, por 100 g). Este plano não substitui o acompanhamento de um nutricionista.</p>`;
+    }
+
+    /** Texto formatado para WhatsApp e Google Keep (negrito com asteriscos). */
+    function textoDoPlano(plano) {
+      const d = plano.dia;
+      const t = plano.total;
+      const macros = m => `P ${formatarInteiro(m.p)} g | C ${formatarInteiro(m.c)} g | G ${formatarInteiro(m.gord)} g`;
+      const linhas = [];
+
+      linhas.push(`*PLANO ALIMENTAR* - ${NOME_OBJETIVO[plano.objetivo]}`);
+      linhas.push(`Meta diária: ${formatarInteiro(d.k)} kcal | ${macros(d)}`);
+      linhas.push('');
+
+      for (const rf of plano.refeicoes) {
+        linhas.push(`*${rf.slot.nome}* (${formatarInteiro(rf.alvo.k)} kcal | ${macros(rf.alvo)})`);
+        if (!rf.itens.length) linhas.push('• (nenhum alimento marcado)');
+        for (const i of rf.itens) {
+          const a = i.alimento;
+          if (a.livre) {
+            linhas.push(`• ${a.nome}: à vontade`);
+            continue;
+          }
+          const cas = a.caseira ? ` (≈ ${formatarDecimal(i.g / a.caseira.g, 1)} ${a.caseira.nome})` : '';
+          linhas.push(`• ${a.nome}: ${formatarInteiro(i.g)} g${cas}`);
+        }
+        linhas.push('');
+      }
+
+      linhas.push(`*Total do plano:* ${formatarInteiro(t.k)} kcal | ${macros(t)}`);
+      linhas.push('Valores estimados. Confira com um nutricionista.');
+      return linhas.join('\n');
+    }
+
+    /** Linhas da planilha: números são gravados como números (não como texto). */
+    function tabelaDoPlano(plano) {
+      const arred = v => Math.round(v * 10) / 10;
+      const linhas = [[
+        'Refeição', 'Alimento', 'Quantidade (g)', 'Medida caseira aprox.',
+        'Proteína (g)', 'Carboidrato (g)', 'Gordura (g)', 'Kcal'
+      ]];
+
+      for (const rf of plano.refeicoes) {
+        for (const i of rf.itens) {
+          const a = i.alimento;
+          if (a.livre) {
+            linhas.push([rf.slot.nome, a.nome, '', 'à vontade', 0, 0, 0, 0]);
+            continue;
+          }
+          const cas = a.caseira ? `${formatarDecimal(i.g / a.caseira.g, 1)} ${a.caseira.nome}` : '';
+          linhas.push([rf.slot.nome, a.nome, Math.round(i.g), cas,
+            arred(i.m.p), arred(i.m.c), arred(i.m.gord), Math.round(i.m.k)]);
+        }
+        linhas.push([rf.slot.nome, 'Subtotal da refeição', '', '',
+          arred(rf.soma.p), arred(rf.soma.c), arred(rf.soma.gord), Math.round(rf.soma.k)]);
+        linhas.push([rf.slot.nome, 'Meta da refeição', '', '',
+          arred(rf.alvo.p), arred(rf.alvo.c), arred(rf.alvo.gord), Math.round(rf.alvo.k)]);
+      }
+
+      const t = plano.total;
+      const d = plano.dia;
+      linhas.push(['Total do dia', 'Plano montado', '', '', arred(t.p), arred(t.c), arred(t.gord), Math.round(t.k)]);
+      linhas.push(['Total do dia', 'Meta', '', '', arred(d.p), arred(d.c), arred(d.gord), Math.round(d.k)]);
+      return linhas;
+    }
+
+    /* ---------- Interface da dieta ---------- */
+    const selecionadosAlimentos = () =>
+      [...document.querySelectorAll('input[name="food"]:checked')].map(i => i.value);
+
+    const refeicoesEscolhidas = () =>
+      parseInt(document.querySelector('input[name="meals"]:checked').value, 10);
+
+    const objetivoAtual = () => document.querySelector('input[name="goal"]:checked').value;
+
+    function renderizarAlimentos() {
+      const container = document.getElementById('foods-grid');
+      container.innerHTML = Object.entries(GRUPOS_ALIMENTARES).map(([grupo, titulo]) => {
+        const itens = ALIMENTOS.filter(a => a.grupo === grupo).map(a => {
+          const meta = a.livre
+            ? 'Consumo livre (sem macros)'
+            : a.fixo
+              ? `Porção fixa de ${a.fixo} g • P ${formatarDecimal(a.p)} • C ${formatarDecimal(a.c)} • G ${formatarDecimal(a.gord)} por 100 g`
+              : `P ${formatarDecimal(a.p)} • C ${formatarDecimal(a.c)} • G ${formatarDecimal(a.gord)} • ${formatarInteiro(kcalDe(a))} kcal por 100 g`;
+          const tags = a.tags.map(t => `<span class="food-tag">${NOME_TAG[t]}</span>`).join('');
+          const nota = a.nota ? `<span class="food-note">${a.nota}</span>` : '';
+          return `
+            <label class="food-item">
+              <span class="food-info">
+                <span class="food-name">${a.nome}</span>
+                <span class="food-meta">${meta}</span>
+                ${nota}
+                <span class="food-tags">${tags}</span>
+              </span>
+              <input type="checkbox" class="food-check" name="food" value="${a.id}" />
+            </label>`;
+        }).join('');
+        return `
+          <div class="food-group">
+            <h4 class="food-group-title">${titulo}</h4>
+            <div class="food-grid">${itens}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function mostrarStatusDieta(texto) {
+      document.getElementById('diet-status').textContent = texto;
+    }
+
+    /** Monta o plano com o que está marcado; mostra aviso se faltar proteína ou carboidrato. */
+    function gerarEExibirPlano() {
+      const alerta = document.getElementById('diet-alert');
+      const alertaTexto = document.getElementById('diet-alert-text');
+      const saida = document.getElementById('diet-output');
+      const exportacoes = document.getElementById('diet-exports');
+      const ids = selecionadosAlimentos();
+      const grupos = new Set(ids.map(id => ALIMENTO_POR_ID[id].grupo));
+
+      const faltando = [];
+      if (!grupos.has('proteina')) faltando.push('uma fonte de proteína');
+      if (!grupos.has('carboidrato')) faltando.push('uma fonte de carboidrato');
+
+      if (faltando.length) {
+        alertaTexto.textContent = `Marque pelo menos ${faltando.join(' e ')} para montar o plano.`;
+        alerta.classList.add('visible');
+        saida.innerHTML = '';
+        exportacoes.hidden = true;
+        planoAtual = null;
+        return;
+      }
+
+      alerta.classList.remove('visible');
+      if (!ultimoResultado) return;
+
+      planoAtual = gerarPlanoDieta(ultimoResultado, refeicoesEscolhidas(), ids);
+      saida.innerHTML = htmlDoPlano(planoAtual);
+      exportacoes.hidden = false;
+      mostrarStatusDieta('');
+    }
+
+    async function copiarPlano() {
+      if (!planoAtual) return;
+      const texto = textoDoPlano(planoAtual);
+      try {
+        await navigator.clipboard.writeText(texto);
+        mostrarStatusDieta('Plano copiado. Cole no WhatsApp ou no Google Keep.');
+      } catch (_) {
+        // Alternativa para navegadores sem acesso à área de transferência
+        const area = document.createElement('textarea');
+        area.value = texto;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        mostrarStatusDieta(ok
+          ? 'Plano copiado. Cole no WhatsApp ou no Google Keep.'
+          : 'Não foi possível copiar. Selecione o texto manualmente.');
+      }
+    }
+
+    /* ---------- Exportação para .xlsx ----------
+       A biblioteca SheetJS é carregada só quando o botão é usado, para a página abrir leve. */
+    const URL_SHEETJS = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+
+    function carregarSheetJS() {
+      if (window.XLSX) return Promise.resolve(window.XLSX);
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = URL_SHEETJS;
+        script.onload = () => (window.XLSX ? resolve(window.XLSX) : reject(new Error('XLSX ausente')));
+        script.onerror = () => reject(new Error('falha ao carregar'));
+        document.head.appendChild(script);
+      });
+    }
+
+    async function exportarExcel() {
+      if (!planoAtual) return;
+      mostrarStatusDieta('Preparando a planilha...');
+      let XL;
+      try {
+        XL = await carregarSheetJS();
+      } catch (_) {
+        mostrarStatusDieta('Não foi possível carregar o gerador de planilhas. Verifique a conexão com a internet e tente de novo.');
+        return;
+      }
+
+      const linhas = tabelaDoPlano(planoAtual);
+      const ws = XL.utils.aoa_to_sheet(linhas);
+      ws['!cols'] = [
+        { wch: 16 }, { wch: 44 }, { wch: 14 }, { wch: 24 },
+        { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 10 }
+      ];
+      // Formato numérico: uma casa decimal para macros, inteiro para gramas e kcal
+      const range = XL.utils.decode_range(ws['!ref']);
+      for (let r = 1; r <= range.e.r; r++) {
+        for (let c = 4; c <= 7; c++) {
+          const cell = ws[XL.utils.encode_cell({ r, c })];
+          if (cell && typeof cell.v === 'number') cell.z = c === 7 ? '0' : '0.0';
+        }
+      }
+
+      const wb = XL.utils.book_new();
+      XL.utils.book_append_sheet(wb, ws, 'Plano alimentar');
+      XL.writeFile(wb, 'plano-alimentar.xlsx');
+      mostrarStatusDieta('Planilha plano-alimentar.xlsx gerada.');
+    }
+
+    /* ---------- Modo avançado ---------- */
+    function atualizarRotulosSliders() {
+      document.getElementById('prot-value').textContent =
+        formatarGramasPorKg(parseFloat(document.getElementById('prot-slider').value));
+      document.getElementById('gord-value').textContent =
+        formatarGramasPorKg(parseFloat(document.getElementById('gord-slider').value));
+    }
+
+    function lerMacrosAvancados() {
+      if (!document.getElementById('advanced-toggle').checked) return null;
+      return {
+        proteinaGKg: parseFloat(document.getElementById('prot-slider').value),
+        gorduraGKg: parseFloat(document.getElementById('gord-slider').value)
+      };
+    }
+
+    function atualizarPreviaCarbos() {
+      const el = document.getElementById('carbs-preview');
+      if (!ultimoResultado) {
+        el.textContent = 'Calcule o plano para ver os carboidratos resultantes.';
+        return;
+      }
+      const c = ultimoResultado.macros.carbo;
+      el.textContent = `Carboidratos resultantes: ${formatarInteiro(c.g)} g (${formatarGramasPorKg(c.g / ultimoResultado.peso)} g/kg).`;
+    }
+
+    /** Recalcula os resultados quando os sliders mudam, se já houver um cálculo. */
+    function recalcularSeCalculado() {
+      if (ultimoResultado) {
+        document.getElementById('calc-form').dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    }
+
+    /* ---------- Persistência (sessionStorage) ----------
+       Os dados ficam só enquanto a aba está aberta (inclusive ao recarregar).
+       Ao fechar e abrir o arquivo de novo, a calculadora começa limpa. */
+    function apagarEstadoSalvo() {
+      try { sessionStorage.removeItem(CHAVE_ESTADO); } catch (_) { /* sem acesso */ }
+      try { localStorage.removeItem(CHAVE_ESTADO); } catch (_) { /* sem acesso */ }
+    }
+
+    /** Volta tudo ao estado inicial: cálculo, dieta, alimentos, modo avançado e dados salvos. */
+    function limparTudo() {
+      const form = document.getElementById('calc-form');
+      form.reset();
+      document.querySelectorAll('.workout-card').forEach(card => definirAtivo(card, false));
+      document.querySelectorAll('input[name="food"]').forEach(cb => { cb.checked = false; });
+      document.querySelector('input[name="meals"][value="4"]').checked = true;
+      document.getElementById('advanced-toggle').checked = false;
+      document.getElementById('advanced-panel').hidden = true;
+      atualizarRotulosSliders();
+
+      ultimoResultado = null;
+      planoVisivel = false;
+      planoAtual = null;
+      document.getElementById('diet-output').innerHTML = '';
+      document.getElementById('diet-exports').hidden = true;
+      document.getElementById('diet-alert').classList.remove('visible');
+      mostrarStatusDieta('');
+      atualizarPreviaCarbos();
+
+      document.getElementById('results-section').classList.remove('visible');
+      mostrarErro('');
+      atualizarResumoCorrida();
+      apagarEstadoSalvo();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function coletarEstado() {
+      const treinos = {};
+      for (const atv of CONFIG.ATIVIDADES) {
+        const card = document.querySelector(`.workout-card[data-workout="${atv.id}"]`);
+        treinos[atv.id] = {
+          ativo: card.classList.contains('active'),
+          dias: document.getElementById(`days-${atv.id}`).value,
+          minutos: document.getElementById(`mins-${atv.id}`).value,
+          km: atv.corrida ? document.getElementById('km-corrida').value : undefined
+        };
+      }
+      return {
+        sexo: document.querySelector('input[name="sex"]:checked').value,
+        idade: document.getElementById('age').value,
+        peso: document.getElementById('weight').value,
+        altura: document.getElementById('height').value,
+        rotina: document.querySelector('input[name="routine"]:checked').value,
+        objetivo: objetivoAtual(),
+        treinos,
+        avancado: document.getElementById('advanced-toggle').checked,
+        proteina: document.getElementById('prot-slider').value,
+        gordura: document.getElementById('gord-slider').value,
+        refeicoes: document.querySelector('input[name="meals"]:checked').value,
+        alimentos: selecionadosAlimentos(),
+        planoVisivel,
+        calculou: ultimoResultado !== null
+      };
+    }
+
+    function salvarEstado() {
+      try {
+        sessionStorage.setItem(CHAVE_ESTADO, JSON.stringify(coletarEstado()));
+      } catch (_) {
+        // Armazenamento indisponível (modo privado, cota cheia): segue sem salvar
+      }
+    }
+
+    function restaurarEstado() {
+      let e = null;
+      try {
+        e = JSON.parse(sessionStorage.getItem(CHAVE_ESTADO));
+      } catch (_) {
+        return;
+      }
+      if (!e) return;
+
+      const marcar = (nome, valor) => {
+        const el = document.querySelector(`input[name="${nome}"][value="${valor}"]`);
+        if (el) el.checked = true;
+      };
+      if (e.sexo) marcar('sex', e.sexo);
+      if (e.rotina) marcar('routine', e.rotina);
+      if (e.objetivo) marcar('goal', e.objetivo);
+      if (e.refeicoes) marcar('meals', e.refeicoes);
+
+      document.getElementById('age').value = e.idade ?? '';
+      document.getElementById('weight').value = e.peso ?? '';
+      document.getElementById('height').value = e.altura ?? '';
+
+      for (const atv of CONFIG.ATIVIDADES) {
+        const t = e.treinos && e.treinos[atv.id];
+        if (!t) continue;
+        document.getElementById(`days-${atv.id}`).value = t.dias ?? '';
+        document.getElementById(`mins-${atv.id}`).value = t.minutos ?? '';
+        if (atv.corrida && t.km !== undefined) document.getElementById('km-corrida').value = t.km;
+        definirAtivo(document.querySelector(`.workout-card[data-workout="${atv.id}"]`), !!t.ativo);
+      }
+
+      if (Array.isArray(e.alimentos)) {
+        document.querySelectorAll('input[name="food"]').forEach(cb => {
+          cb.checked = e.alimentos.includes(cb.value);
+        });
+      }
+
+      if (e.avancado) {
+        document.getElementById('advanced-toggle').checked = true;
+        document.getElementById('advanced-panel').hidden = false;
+      }
+      if (e.proteina) document.getElementById('prot-slider').value = e.proteina;
+      if (e.gordura) document.getElementById('gord-slider').value = e.gordura;
+      atualizarRotulosSliders();
+
+      atualizarResumoCorrida();
+
+      // Se havia um cálculo salvo, recalcula para mostrar os resultados de novo
+      planoVisivel = !!e.planoVisivel;
+      const pronto = e.idade && e.peso && e.altura && e.calculou;
+      if (pronto) {
+        document.getElementById('calc-form').dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    }
+
+    function iniciarDieta() {
+      renderizarAlimentos();
+
+      document.getElementById('btn-gerar-dieta').addEventListener('click', () => {
+        planoVisivel = true;
+        gerarEExibirPlano();
+        document.getElementById('diet-output').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        salvarEstado();
+      });
+      document.getElementById('btn-copiar-plano').addEventListener('click', copiarPlano);
+      document.getElementById('btn-imprimir-plano').addEventListener('click', () => window.print());
+      document.getElementById('btn-exportar-excel').addEventListener('click', exportarExcel);
+
+      // Mudar refeições ou alimentos atualiza o plano, se ele já estiver visível
+      document.getElementById('diet-block').addEventListener('change', () => {
+        if (planoVisivel) gerarEExibirPlano();
+        salvarEstado();
+      });
+
+      const form = document.getElementById('calc-form');
+      form.addEventListener('input', salvarEstado);
+      form.addEventListener('change', salvarEstado);
+
+      const toggle = document.getElementById('advanced-toggle');
+      const painel = document.getElementById('advanced-panel');
+      toggle.addEventListener('change', () => {
+        painel.hidden = !toggle.checked;
+        if (toggle.checked) {
+          // Começa a partir dos padrões do objetivo escolhido
+          const O = CONFIG.OBJETIVOS[objetivoAtual()];
+          document.getElementById('prot-slider').value = O.proteinaGKg;
+          document.getElementById('gord-slider').value = O.gorduraGKg;
+        }
+        atualizarRotulosSliders();
+        recalcularSeCalculado();
+        salvarEstado();
+      });
+
+      ['prot-slider', 'gord-slider'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          atualizarRotulosSliders();
+          recalcularSeCalculado();
+          salvarEstado();
+        });
+      });
+
+      atualizarRotulosSliders();
+    }
+
+    if (typeof document !== 'undefined' && document.getElementById('calc-form')) {
+      iniciarInterface();
+    }
+
+    // Exportação para testes (no navegador, `module` não existe)
+    if (typeof module !== 'undefined') {
+      module.exports = { CONFIG, calcularPlano, metLiquidoCorrida, ALIMENTOS, ESQUEMA_REFEICOES, gerarPlanoDieta, montarRefeicao, tabelaDoPlano, textoDoPlano };
+    }
+  </script>
+
+  <script>
+    /* Papel de parede de alimentos: as figuras reagem ao mouse e se mexem sozinhas */
+    (function () {
+      const camada = document.getElementById('deco-layer');
+      const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const TIPOS = ['maca', 'cenoura', 'brocolis', 'abacate', 'peixe', 'ovo', 'banana',
+        'tomate', 'morango', 'laranja', 'espinafre', 'galinha', 'ovofrito', 'garfo', 'ovofrito', 'garfo'];
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const RAIO_MOUSE = 160;
+
+      let itens = [];
+      let mx = -9999, my = -9999;     // posição do mouse (fora da tela = -9999)
+      let vx = 0, vy = 0;              // velocidade recente do mouse
+      let temporizador = null;
+
+      function construir() {
+        camada.textContent = '';
+        itens = [];
+        const passo = window.innerWidth <= 600 ? 52 : 68;
+        const colunas = Math.ceil(window.innerWidth / passo) + 1;
+        const linhas = Math.ceil(window.innerHeight / passo) + 1;
+        for (let r = 0; r < linhas; r++) {
+          for (let c = 0; c < colunas; c++) {
+            const s = 18 + Math.random() * 14;         // 18 a 32 px
+            const bx = c * passo + Math.random() * (passo - s);
+            const by = r * passo + Math.random() * (passo - s);
+            const svg = document.createElementNS(SVG_NS, 'svg');
+            svg.setAttribute('class', 'fig');
+            svg.setAttribute('viewBox', '0 0 100 100');
+            svg.setAttribute('fill', 'currentColor');
+            svg.style.width = s + 'px';
+            svg.style.height = s + 'px';
+            const use = document.createElementNS(SVG_NS, 'use');
+            use.setAttribute('href', '#fig-' + TIPOS[Math.floor(Math.random() * TIPOS.length)]);
+            svg.appendChild(use);
+            camada.appendChild(svg);
+            itens.push({
+              el: svg, bx, by, s,
+              rot0: Math.random() * 360, fase: Math.random() * Math.PI * 2,
+              ox: 0, oy: 0, rot: 0, inf: 0, giro: 0, k: 1
+            });
+          }
+        }
+      }
+
+      function quadro(t) {
+        const velocidade = Math.min(1, Math.hypot(vx, vy) / 25);
+        vx *= 0.9; vy *= 0.9;
+
+        for (const it of itens) {
+          const cx = it.bx + it.s / 2, cy = it.by + it.s / 2;
+          const dx = cx - mx, dy = cy - my;
+          const d = Math.hypot(dx, dy) || 1;
+          const alvo = Math.max(0, 1 - d / RAIO_MOUSE);   // 1 = colado no mouse
+          it.inf += (alvo - it.inf) * 0.12;
+          const f = it.inf;
+
+          // Afasta-se do mouse e balança mais quando o mouse se move perto dele
+          const empurraX = (dx / d) * f * 26;
+          const empurraY = (dy / d) * f * 26;
+          const ondaX = semMovimento ? 0 : Math.sin(t / 1100 + it.fase) * 3;
+          const ondaY = semMovimento ? 0 : Math.cos(t / 1400 + it.fase) * 3;
+          it.ox += (empurraX + ondaX - it.ox) * 0.14;
+          it.oy += (empurraY + ondaY - it.oy) * 0.14;
+
+          // Gira conforme o mouse passa, mais forte quando ele se mexe rápido
+          const girarAlvo = it.rot0 + f * (dx > 0 ? 1 : -1) * (20 + 60 * velocidade)
+            + (semMovimento ? 0 : Math.sin(t / 900 + it.fase) * 6);
+          it.rot += (girarAlvo + it.giro - it.rot) * 0.14;
+          it.giro *= 0.93;
+
+          it.k += ((1 + f * 0.45) - it.k) * 0.14;
+
+          it.el.style.transform =
+            'translate(' + (it.bx + it.ox) + 'px,' + (it.by + it.oy) + 'px) ' +
+            'rotate(' + it.rot + 'deg) scale(' + it.k + ')';
+        }
+        if (!semMovimento && window.requestAnimationFrame) requestAnimationFrame(quadro);
+      }
+
+      // Clique: os desenhos próximos dão uma volta
+      function girarPerto(x, y) {
+        for (const it of itens) {
+          const d = Math.hypot(it.bx + it.s / 2 - x, it.by + it.s / 2 - y);
+          if (d < 220) it.giro += 360 * (1 - d / 220) + 120;
+        }
+      }
+
+      window.addEventListener('pointermove', e => {
+        if (mx > -9000) { vx = e.clientX - mx; vy = e.clientY - my; }
+        mx = e.clientX; my = e.clientY;
+      });
+      window.addEventListener('pointerleave', () => { mx = -9999; my = -9999; });
+      document.addEventListener('mouseleave', () => { mx = -9999; my = -9999; });
+      window.addEventListener('pointerdown', e => girarPerto(e.clientX, e.clientY));
+
+      window.addEventListener('resize', () => {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(() => { construir(); if (semMovimento) quadro(0); }, 150);
+      });
+
+      construir();
+      if (window.requestAnimationFrame) requestAnimationFrame(quadro);
+    })();
+  </script>
+</body>
+</html>
