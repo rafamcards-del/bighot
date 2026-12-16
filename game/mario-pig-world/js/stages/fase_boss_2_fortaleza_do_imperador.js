@@ -1,4 +1,4 @@
-// FASE BOSS 2: Fortaleza do Imperador (BOSS FINAL: Imperador Porcão)
+// FASE BOSS 2: Fortaleza do Imperador (BOSS FINAL: O Boi)
 registerStage(function (stageId) {
   const cols = 82;
   const grid = createEmptyGrid(cols);
@@ -92,13 +92,16 @@ registerStage(function (stageId) {
     bossArenaStartCol: 54,
     bossArenaEndCol: 79,
     bossConfig: {
-      name: "IMPERADOR PORCÃO",
+      name: "O BOI",
+      style: "fork",
+      look: "bull",
+      scale: 1.5,        // segundo boss maior (1,5x)
       hp: 12,
       baseSpeed: 115,
       enragedSpeed: 175,
       enrageThreshold: 6,
       doubleShot: true,
-      isFinalBoss: true,
+      isFinalBoss: false,
     },
   };
 });

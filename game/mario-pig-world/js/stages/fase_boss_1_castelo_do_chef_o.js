@@ -82,5 +82,17 @@ registerStage(function (stageId) {
     isBossStage: true,
     bossArenaStartCol: 49,
     bossArenaEndCol: 73,
+    // Valores explícitos (iguais aos padrões antigos de createBoss)
+    bossConfig: {
+      name: "MOLHO VERDE",
+      hp: 8,
+      baseSpeed: 95,
+      enragedSpeed: 150,
+      enrageThreshold: 4,
+      doubleShot: false,
+      isFinalBoss: false,
+      style: "sauce",
+      look: "sauce",
+    },
   };
 });

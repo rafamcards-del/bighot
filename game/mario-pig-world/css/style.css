@@ -425,3 +425,105 @@ canvas {
     padding: 6px 8px;
   }
 }
+
+/* Tela de erro */
+.error-card {
+  max-width: 680px;
+}
+.error-context {
+  color: #e2e8f0;
+  font-size: 14px;
+  margin: 0;
+}
+.error-message,
+.error-details pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+  background: #0b1220;
+  color: #fecaca;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+}
+.error-details {
+  width: 100%;
+  color: #cbd5e1;
+  font-size: 13px;
+  text-align: left;
+}
+.error-details summary {
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+.error-details pre {
+  max-height: 220px;
+}
+.error-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.error-actions .hidden {
+  display: none !important;
+}
+
+/* Indicador do modo imortal (código de teste) */
+.immortal-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(8, 47, 73, 0.85);
+  color: #67e8f9;
+  border: 2px solid #22d3ee;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 5;
+}
+.immortal-badge.hidden {
+  display: none;
+}
+
+/* Indicador do Bacon (invencibilidade temporária) */
+.bacon-badge {
+  position: absolute;
+  top: 46px;
+  left: 10px;
+  background: rgba(76, 5, 25, 0.85);
+  color: #fda4af;
+  border: 2px solid #fb7185;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 5;
+}
+.bacon-badge.hidden {
+  display: none;
+}
+
+/* Indicador de lentidão (ratos e baratas do esgoto) */
+.slow-badge {
+  position: absolute;
+  top: 82px;
+  left: 10px;
+  background: rgba(26, 46, 5, 0.85);
+  color: #bef264;
+  border: 2px solid #84cc16;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 5;
+}
+.slow-badge.hidden {
+  display: none;
+}
