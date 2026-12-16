@@ -57,30 +57,7 @@ function drawKoopaEnemy(en, step) {
   if (en.state === "shell" || en.state === "shell_slide") {
     drawHamburgerShell(x, y);
   } else {
-    // Touro pequeno: corpo marrom, chifres brancos e focinho claro
-    const facingRight = en.vx > 0;
-    const hx = facingRight ? x + 15 : x + 2;   // cabeça na frente do corpo
-    ctx.fillStyle = "#92400e";                  // corpo
-    ctx.fillRect(x + 4, y + 14, 20, 14);
-    ctx.fillStyle = "#b45309";                  // lombo
-    ctx.fillRect(x + 6, y + 14, 16, 4);
-    ctx.fillStyle = "#78350f";                  // rabo
-    ctx.fillRect(facingRight ? x + 2 : x + 24, y + 17, 2, 7);
-    ctx.fillStyle = "#92400e";                  // cabeça
-    ctx.fillRect(hx, y + 8, 11, 11);
-    ctx.fillStyle = "#f5f5f4";                  // chifres
-    ctx.fillRect(hx + 2, y + 3, 2, 6);
-    ctx.fillRect(hx + 7, y + 3, 2, 6);
-    ctx.fillStyle = "#fde68a";                  // focinho
-    ctx.fillRect(facingRight ? hx + 7 : hx, y + 14, 4, 4);
-    ctx.fillStyle = "#0f172a";                  // olho
-    ctx.fillRect(facingRight ? hx + 6 : hx + 3, y + 10, 2, 2);
-    ctx.fillStyle = "#451a03";                  // patas com passo alternado
-    ctx.fillRect(x + (step ? 5 : 9), y + 28, 4, 10);
-    ctx.fillRect(x + (step ? 17 : 13), y + 28, 4, 10);
-    ctx.fillStyle = "#1c1917";                  // cascos
-    ctx.fillRect(x + (step ? 4 : 8), y + 36, 6, 2);
-    ctx.fillRect(x + (step ? 16 : 12), y + 36, 6, 2);
+    drawBullWalk(x, y, en.vx > 0, step);
   }
 }
 
@@ -403,6 +380,10 @@ function drawRat(en, step) {
   ctx.fill();
   ctx.fillStyle = "#dc2626";                    // olho vermelho
   ctx.fillRect(fr ? hx + 1 : hx - 3, y + 4, 2, 2);
+  ctx.fillStyle = "#f9a8d4";                    // focinho
+  ctx.fillRect(fr ? hx + 3 : hx - 8, y + 4, 5, 4);
+  ctx.fillStyle = "#be185d";                    // narina
+  ctx.fillRect(fr ? hx + 7 : hx - 9, y + 4, 2, 2);
   if (en.chef) {                                // chapéu de cozinheiro
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
@@ -457,13 +438,165 @@ function drawScaled(en, s, fn, step) {
   ctx.restore();
 }
 
+// Pote de sorvete: tigela com olhos nela e 3 bolas em cima (marrom, branca, rosa)
+function drawSundaeEnemy(en, step) {
+  const x = en.x;
+  const y = en.y;
+  if (en.state === "squashed") {
+    ctx.fillStyle = "#e5e7eb";
+    ctx.fillRect(x + 2, y + 24, 24, 8);
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(x + 4, y + 22, 20, 3);
+    return;
+  }
+  ctx.fillStyle = "#64748b";                    // pernas
+  ctx.fillRect(x + 8, y + 27, 3, 6 + (step ? 0 : -2));
+  ctx.fillRect(x + 17, y + 27, 3, 6 + (step ? -2 : 0));
+  ctx.fillStyle = "#1c1917";                    // pés
+  ctx.fillRect(x + 7, y + 33, 5, 2);
+  ctx.fillRect(x + 16, y + 33, 5, 2);
+  ctx.fillStyle = "#e5e7eb";                    // tigela
+  ctx.beginPath();
+  ctx.moveTo(x + 3, y + 16);
+  ctx.lineTo(x + 25, y + 16);
+  ctx.lineTo(x + 21, y + 29);
+  ctx.lineTo(x + 7, y + 29);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#94a3b8";                    // borda da tigela
+  ctx.fillRect(x + 2, y + 14, 24, 3);
+  ctx.fillStyle = "#78350f";                    // bola marrom (esquerda)
+  ctx.beginPath(); ctx.arc(x + 7, y + 11, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffffff";                    // bola branca (meio, mais alta)
+  ctx.beginPath(); ctx.arc(x + 14, y + 7, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#f9a8d4";                    // bola rosa (direita)
+  ctx.beginPath(); ctx.arc(x + 21, y + 11, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffffff";                    // olhos na tigela
+  ctx.fillRect(x + 9, y + 19, 4, 4);
+  ctx.fillRect(x + 16, y + 19, 4, 4);
+  ctx.fillStyle = "#0f172a";                    // pupilas
+  ctx.fillRect(x + 10, y + 20, 2, 2);
+  ctx.fillRect(x + 17, y + 20, 2, 2);
+  ctx.fillStyle = "#be185d";                    // sorriso
+  ctx.fillRect(x + 11, y + 25, 6, 1);
+}
+
+// Vaca bípede (desenho de 30x40; em jogo é escalado x1,5)
+function drawCowEnemy(en, step) {
+  const x = en.x;
+  const y = en.y;
+  const f = (en.facing || -1) > 0 ? 1 : -1;
+  if (en.state === "squashed") {
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(x + 2, y + 30, 26, 8);
+    ctx.fillStyle = "#1c1917";
+    ctx.fillRect(x + 6, y + 31, 5, 3);
+    return;
+  }
+  ctx.fillStyle = "#f8fafc";                    // pernas
+  ctx.fillRect(x + 9, y + 28, 4, 12 + (step ? 0 : -2));
+  ctx.fillRect(x + 17, y + 28, 4, 12 + (step ? -2 : 0));
+  ctx.fillStyle = "#1c1917";                    // cascos
+  ctx.fillRect(x + 9, y + 38, 4, 2);
+  ctx.fillRect(x + 17, y + 38, 4, 2);
+  ctx.fillStyle = "#f8fafc";                    // corpo
+  ctx.fillRect(x + 6, y + 14, 20, 16);
+  ctx.fillStyle = "#1c1917";                    // manchas
+  ctx.fillRect(x + 8, y + 16, 5, 4);
+  ctx.fillRect(x + 18, y + 22, 5, 4);
+  ctx.fillStyle = "#f9a8d4";                    // tetas
+  ctx.fillRect(x + 12, y + 29, 8, 4);
+  ctx.fillRect(x + 13, y + 33, 2, 2);
+  ctx.fillRect(x + 17, y + 33, 2, 2);
+  ctx.fillStyle = "#f8fafc";                    // braço
+  ctx.fillRect(f > 0 ? x + 22 : x + 4, y + 17, 3, 9);
+  const hx = f > 0 ? x + 18 : x + 2;            // cabeça do lado do movimento
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(hx, y + 2, 11, 13);
+  ctx.fillStyle = "#fef3c7";                    // chifres
+  ctx.fillRect(hx + 2, y, 2, 3);
+  ctx.fillRect(hx + 7, y, 2, 3);
+  ctx.fillStyle = "#fbcfe8";                    // focinho
+  ctx.fillRect(f > 0 ? hx + 7 : hx, y + 9, 4, 5);
+  ctx.fillStyle = "#0f172a";                    // olho
+  ctx.fillRect(f > 0 ? hx + 6 : hx + 3, y + 5, 2, 2);
+}
+
+// Boi e vaca do submarino: da cintura para baixo têm nadadeira de peixe (desenho 44x36)
+function drawSeaCreature(en, kind) {
+  const x = en.x;
+  const y = en.y;
+  const f = en.vx < 0 ? -1 : 1;
+  const body = "#f5f5f4";
+  const spot = kind === "bull" ? "#78350f" : "#f9a8d4";
+  if (en.state === "squashed") {
+    ctx.fillStyle = body;
+    ctx.fillRect(x + 4, y + 26, 36, 8);
+    ctx.fillStyle = "#0ea5e9";
+    ctx.fillRect(x + 2, y + 30, 40, 4);
+    return;
+  }
+  const rearX = f > 0 ? x + 6 : x + 38;        // traseira (onde fica a cauda)
+  ctx.fillStyle = "#0ea5e9";                    // cauda de peixe
+  ctx.beginPath();
+  ctx.moveTo(rearX, y + 14);
+  ctx.lineTo(rearX - 12 * f, y + 4);
+  ctx.lineTo(rearX - 12 * f, y + 30);
+  ctx.lineTo(rearX, y + 24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#38bdf8";                    // nadadeira de barriga
+  ctx.beginPath();
+  ctx.moveTo(x + 20, y + 24);
+  ctx.lineTo(x + 28, y + 24);
+  ctx.lineTo(x + 24, y + 36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = body;                         // corpo
+  ctx.beginPath(); ctx.ellipse(x + 22, y + 15, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#1e293b";                // contorno para aparecer no leite
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = spot;                         // manchas
+  ctx.beginPath(); ctx.arc(x + 16, y + 11, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 26, y + 18, 3, 0, Math.PI * 2); ctx.fill();
+  const hx = f > 0 ? x + 28 : x + 2;            // cabeça
+  ctx.fillStyle = body;
+  ctx.fillRect(hx, y + 2, 14, 14);
+  if (kind === "bull") {
+    ctx.fillStyle = "#fef3c7";                  // chifres
+    ctx.fillRect(hx + 3, y, 2, 4);
+    ctx.fillRect(hx + 9, y, 2, 4);
+  } else {
+    ctx.fillStyle = "#f9a8d4";                  // orelhas
+    ctx.fillRect(f > 0 ? hx - 2 : hx + 12, y + 4, 3, 4);
+  }
+  ctx.fillStyle = "#fbcfe8";                    // focinho
+  ctx.fillRect(f > 0 ? hx + 10 : hx, y + 8, 4, 6);
+  ctx.fillStyle = "#0f172a";                    // olho
+  ctx.fillRect(f > 0 ? hx + 7 : hx + 4, y + 5, 2, 2);
+}
+
+function drawSeaBullEnemy(en) { drawSeaCreature(en, "bull"); }
+function drawSeaCowEnemy(en) { drawSeaCreature(en, "cow"); }
+
 function drawEnemies() {
   for (const en of game.stage.enemies) {
     const step = Math.sin(en.animTimer) > 0;
     if (en.type === "flame") {
       drawFlameEnemy(en, step);
     } else if (en.type === "koopa") {
-      drawScaled(en, 1.5, drawKoopaEnemy, step);
+      // Casca de hambúrguer fica no tamanho original; o touro vivo fica em escala 1,5
+      if (en.state === "shell" || en.state === "shell_slide") drawKoopaEnemy(en, step);
+      else drawScaled(en, 1.5, drawKoopaEnemy, step);
+    } else if (en.type === "seabull") {
+      drawSeaBullEnemy(en);
+    } else if (en.type === "seacow") {
+      drawSeaCowEnemy(en);
+    } else if (en.type === "sundae") {
+      drawSundaeEnemy(en, step);
+    } else if (en.type === "cow") {
+      drawScaled(en, 1.5, drawCowEnemy, step);
     } else if (en.type === "ketchup" || en.type === "mustard") {
       drawBottleEnemy(en, step);
     } else if (en.type === "flying_chicken") {
@@ -734,8 +867,8 @@ function drawBoss() {
 
   if (b.look === "bull") {
     drawBullFinalBoss(b, x, y, enraged, flicker, step);
-  } else if (b.look === "sauce") {
-    drawSauceBoss(b, x, y, enraged, flicker, step);
+  } else if (b.look === "bacteria") {
+    drawBacteriaBoss(b, x, y, enraged, flicker, step);
   } else if (b.look === "chicken") {
     drawChickenBoss(b, x, y, enraged, flicker, step);
   } else {
@@ -802,47 +935,90 @@ function drawBoss() {
   ctx.restore();
 }
 
-// Vilão: embalagem de molho verde com rosto zangado
-function drawSauceBoss(b, x, y, enraged, flicker, step) {
-  // pernas (duas perninhas de embalagem)
-  ctx.fillStyle = "#14532d";
-  ctx.fillRect(x + (step ? 12 : 17), y + 50, 8, 10);
-  ctx.fillRect(x + (step ? 34 : 29), y + 50, 8, 10);
-  // corpo da embalagem (com topo recortado)
-  ctx.fillStyle = enraged ? "#166534" : "#15803d";
+// Touro andando de lado: 4 patas visíveis, focinho grande e um olho (vista de perfil)
+function drawBullWalk(x, y, facingRight, step) {
+  const hx = facingRight ? x + 13 : x + 6;      // cabeça do lado do movimento
+  const mx = facingRight ? hx + 8 : hx - 4;     // focinho grande
+  ctx.fillStyle = "#78350f";                    // rabo
+  ctx.fillRect(facingRight ? x + 2 : x + 24, y + 14, 2, 8);
+  ctx.fillStyle = "#451a03";                    // patas do lado distante (mais escuras)
+  ctx.fillRect(x + (step ? 7 : 10), y + 24, 4, 12);
+  ctx.fillRect(x + (step ? 19 : 16), y + 24, 4, 12);
+  ctx.fillStyle = "#92400e";                    // corpo
+  ctx.fillRect(x + 4, y + 12, 20, 14);
+  ctx.fillStyle = "#b45309";                    // lombo
+  ctx.fillRect(x + 6, y + 10, 16, 4);
+  ctx.fillStyle = "#78350f";                    // mancha
+  ctx.fillRect(x + 9, y + 16, 4, 4);
+  ctx.fillStyle = "#92400e";                    // patas do lado próximo
+  ctx.fillRect(x + (step ? 5 : 8), y + 24, 4, 12);
+  ctx.fillRect(x + (step ? 17 : 14), y + 24, 4, 12);
+  ctx.fillStyle = "#1c1917";                    // cascos das 4 patas
+  ctx.fillRect(x + (step ? 5 : 8), y + 35, 4, 3);
+  ctx.fillRect(x + (step ? 17 : 14), y + 35, 4, 3);
+  ctx.fillRect(x + (step ? 7 : 10), y + 35, 4, 3);
+  ctx.fillRect(x + (step ? 19 : 16), y + 35, 4, 3);
+  ctx.fillStyle = "#92400e";                    // cabeça
+  ctx.fillRect(hx, y + 6, 10, 12);
+  ctx.fillStyle = "#f5f5f4";                    // chifres
+  ctx.fillRect(hx + 2, y + 1, 2, 6);
+  ctx.fillRect(hx + 6, y + 1, 2, 6);
+  ctx.fillStyle = "#fde68a";                    // focinho grande
+  ctx.fillRect(mx, y + 10, 6, 7);
+  ctx.fillStyle = "#451a03";                    // narina
+  ctx.fillRect(facingRight ? mx + 4 : mx + 1, y + 12, 2, 2);
+  ctx.fillStyle = "#0f172a";                    // olho (perfil)
+  ctx.fillRect(facingRight ? hx + 6 : hx + 2, y + 8, 2, 2);
+}
+
+// Vilão: bactéria verde com flagelos (bolas dela deixam o herói lento)
+function drawBacteriaBoss(b, x, y, enraged, flicker, step) {
+  // flagelos ondulando embaixo
+  ctx.strokeStyle = "#166534";
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 4; k++) {
+    const bx = x + 14 + k * 9;
+    const wave = Math.sin(game.globalTime * 8 + k) * 4;
+    ctx.beginPath();
+    ctx.moveTo(bx, y + 52);
+    ctx.quadraticCurveTo(bx + wave, y + 60, bx - wave, y + 66);
+    ctx.stroke();
+  }
+  // cílios em cima
+  ctx.strokeStyle = "#15803d";
+  for (let k = 0; k < 6; k++) {
+    const cx2 = x + 12 + k * 7;
+    ctx.beginPath();
+    ctx.moveTo(cx2, y + 12);
+    ctx.lineTo(cx2 + (step ? 2 : -2), y + 5);
+    ctx.stroke();
+  }
+  // corpo (membrana)
+  ctx.fillStyle = enraged ? "#4ade80" : "#22c55e";
   ctx.beginPath();
-  ctx.moveTo(x + 8, y + 52);
-  ctx.lineTo(x + 6, y + 14);
-  ctx.lineTo(x + 14, y + 8 + flicker * 0.3);
-  ctx.lineTo(x + 22, y + 12);
-  ctx.lineTo(x + 30, y + 4);
-  ctx.lineTo(x + 38, y + 12);
-  ctx.lineTo(x + 46, y + 8 - flicker * 0.3);
-  ctx.lineTo(x + 54, y + 14);
-  ctx.lineTo(x + 52, y + 52);
-  ctx.closePath();
+  ctx.ellipse(x + 29, y + 34, 24, 21, 0, 0, Math.PI * 2);
   ctx.fill();
-  // brilho
+  ctx.strokeStyle = "#14532d";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  // organelas
   ctx.fillStyle = "#86efac";
-  ctx.fillRect(x + 12, y + 20, 4, 22);
-  // rótulo
-  ctx.fillStyle = "#fef08a";
-  ctx.fillRect(x + 14, y + 36, 32, 12);
-  ctx.fillStyle = "#14532d";
-  ctx.font = "bold 7px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("MOLHO", x + 30, y + 45);
-  // olhos zangados
+  ctx.beginPath(); ctx.arc(x + 18, y + 28, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 40, y + 40, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 27, y + 44, 2.5, 0, Math.PI * 2); ctx.fill();
+  // rosto zangado
   const eyeShift = b.facing < 0 ? -2 : 2;
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(x + 15 + eyeShift, y + 20, 8, 8);
-  ctx.fillRect(x + 33 + eyeShift, y + 20, 8, 8);
+  ctx.fillRect(x + 16 + eyeShift, y + 22, 8, 8);
+  ctx.fillRect(x + 33 + eyeShift, y + 22, 8, 8);
   ctx.fillStyle = "#0f172a";
-  ctx.fillRect(x + 18 + eyeShift + b.facing, y + 23, 3, 4);
-  ctx.fillRect(x + 36 + eyeShift + b.facing, y + 23, 3, 4);
-  ctx.fillStyle = "#450a0a";                       // sobrancelhas
-  ctx.fillRect(x + 13 + eyeShift, y + 16, 10, 3);
-  ctx.fillRect(x + 33 + eyeShift, y + 16, 10, 3);
+  ctx.fillRect(x + 19 + eyeShift + b.facing, y + 25, 3, 4);
+  ctx.fillRect(x + 36 + eyeShift + b.facing, y + 25, 3, 4);
+  ctx.fillStyle = "#14532d";
+  ctx.fillRect(x + 14 + eyeShift, y + 17, 10, 3);
+  ctx.fillRect(x + 34 + eyeShift, y + 17, 10, 3);
+  ctx.fillStyle = "#14532d";
+  ctx.fillRect(x + 23, y + 39, 12, 3);
 }
 
 function drawBossFireballs() {
@@ -853,6 +1029,25 @@ function drawBossFireballs() {
     }
     const cx = bf.x + bf.w / 2;
     const cy = bf.y + bf.h / 2;
+    if (bf.milk) {                              // garrafa de leite (reta ou arremessada)
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (bf.lob) ctx.rotate(Math.atan2(bf.vy, bf.vx));
+      else ctx.rotate(-Math.PI / 2);            // reta: em pé, gargalo para cima
+      ctx.fillStyle = "#f8fafc";                // corpo da garrafa
+      ctx.fillRect(-7, -4, 12, 8);
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-7, -4, 12, 8);
+      ctx.fillStyle = "#e0f2fe";                // leite dentro
+      ctx.fillRect(-5, -2, 8, 4);
+      ctx.fillStyle = "#f8fafc";                // gargalo
+      ctx.fillRect(5, -2, 4, 4);
+      ctx.fillStyle = "#2563eb";                // tampa azul
+      ctx.fillRect(9, -2.5, 2, 5);
+      ctx.restore();
+      continue;
+    }
     if (bf.sauce) {                             // molho verde
       ctx.fillStyle = "#15803d";
       ctx.beginPath();

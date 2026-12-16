@@ -7,7 +7,7 @@
         // 6. UTILITÁRIOS DE COLISÃO, EFEITOS E ITENS
         // =====================================================================
         function isSolidTile(tile) {
-            return tile !== TILE.EMPTY && tile !== TILE.WATER;
+            return tile !== TILE.EMPTY && tile !== TILE.WATER && tile !== TILE.MILK;
         }
 
         function getTile(col, row) {

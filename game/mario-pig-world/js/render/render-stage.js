@@ -53,6 +53,14 @@
             ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
 
+            if (theme === 'submarino') {
+                drawSubmarinoBackground();
+                return;
+            }
+            if (theme === 'sorveteria') {
+                drawSorveteriaBackground();
+                return;
+            }
             if (theme === 'corral') {
                 drawCorralBackground();
                 return;
@@ -345,49 +353,241 @@
             }
         }
 
-        // Curral: celeiro vermelho e cerca ao fundo, fardos de feno no chão
+        // Submarino de leite: água azul, raios de luz, algas e bolhas
+        function drawSubmarinoBackground() {
+            const g = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+            g.addColorStop(0, '#f8fafc');
+            g.addColorStop(0.6, '#e0f2fe');
+            g.addColorStop(1, '#bae6fd');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.12)';
+            const rayOff = -(game.cameraX * 0.1) % 120;
+            for (let rx = rayOff - 120; rx < VIEW_WIDTH + 120; rx += 120) {
+                ctx.beginPath();
+                ctx.moveTo(rx, 0); ctx.lineTo(rx + 40, 0); ctx.lineTo(rx + 90, 330); ctx.lineTo(rx + 40, 330);
+                ctx.closePath(); ctx.fill();
+            }
+            const weedOff = -(game.cameraX * 0.5) % 90;
+            for (let wx = weedOff - 90; wx < VIEW_WIDTH + 90; wx += 90) {
+                ctx.fillStyle = '#15803d';
+                ctx.fillRect(wx + 10, 300, 6, 84);
+                ctx.fillRect(wx + 30, 320, 6, 64);
+                ctx.fillStyle = '#22c55e';
+                ctx.fillRect(wx + 4, 290, 8, 12);
+                ctx.fillRect(wx + 26, 310, 8, 12);
+            }
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            for (let i = 0; i < 14; i++) {
+                const bxp = (i * 157) - game.cameraX * 0.3;
+                const bx = ((bxp % VIEW_WIDTH) + VIEW_WIDTH) % VIEW_WIDTH;
+                const by = VIEW_HEIGHT - ((game.globalTime * 40 + i * 53) % VIEW_HEIGHT);
+                ctx.beginPath(); ctx.arc(bx, by, 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        // Fábrica de leite e sorveteria: paredes claras, tanques de leite, placa e esteira
+        function drawSorveteriaBackground() {
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+            const stripeOff = -(game.cameraX * 0.2) % 80;
+            ctx.fillStyle = '#bae6fd';
+            for (let sx = stripeOff - 80; sx < VIEW_WIDTH + 80; sx += 80) {
+                ctx.fillRect(sx, 0, 24, 330);
+            }
+            ctx.fillStyle = '#94a3b8';                       // tubulação do teto
+            ctx.fillRect(0, 34, VIEW_WIDTH, 14);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(0, 36, VIEW_WIDTH, 4);
+
+            const tankOff = -(game.cameraX * 0.4) % 300;     // tanques de leite
+            for (let tx = tankOff - 300; tx < VIEW_WIDTH + 300; tx += 300) {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(tx, 120, 90, 210);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath(); ctx.ellipse(tx + 45, 120, 45, 12, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#1e293b';                   // manchas de vaca
+                ctx.beginPath(); ctx.arc(tx + 24, 170, 9, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(tx + 62, 230, 12, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(tx + 36, 270, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#64748b';
+                ctx.fillRect(tx, 120, 4, 210);
+                ctx.fillRect(tx + 86, 120, 4, 210);
+            }
+
+            const signOff = -(game.cameraX * 0.5) % 520;     // placa SORVETERIA
+            ctx.textAlign = 'center';
+            for (let sx = signOff - 520; sx < VIEW_WIDTH + 520; sx += 520) {
+                ctx.fillStyle = '#f472b6';
+                ctx.fillRect(sx + 150, 60, 190, 30);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.fillText('SORVETERIA', sx + 245, 81);
+            }
+            ctx.textAlign = 'left';
+
+            ctx.fillStyle = '#475569';                       // esteira
+            ctx.fillRect(0, 332, VIEW_WIDTH, 20);
+            const rollOff = -(game.cameraX * 0.9) % 26;
+            ctx.fillStyle = '#94a3b8';
+            for (let rx = rollOff - 26; rx < VIEW_WIDTH + 26; rx += 26) {
+                ctx.fillRect(rx, 334, 3, 16);
+            }
+        }
+
+        // Celeiro vermelho (fundo, parallax)
+        function drawCorralBarn(bx) {
+            const base = 12 * TILE_SIZE;
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(bx, base - 214, 210, 214);
+            ctx.fillStyle = '#7f1d1d';
+            ctx.beginPath();
+            ctx.moveTo(bx - 12, base - 212);
+            ctx.lineTo(bx + 105, base - 276);
+            ctx.lineTo(bx + 222, base - 212);
+            ctx.closePath();
+            ctx.fill();
+            // Porta do celeiro: vermelha, com tábuas e X pretos
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(bx + 72, base - 144, 66, 144);
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(bx + 72, base - 144, 66, 144);
+            ctx.beginPath();
+            ctx.moveTo(bx + 94, base - 144); ctx.lineTo(bx + 94, base);
+            ctx.moveTo(bx + 116, base - 144); ctx.lineTo(bx + 116, base);
+            ctx.stroke();
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(bx + 72, base - 144); ctx.lineTo(bx + 138, base);
+            ctx.moveTo(bx + 138, base - 144); ctx.lineTo(bx + 72, base);
+            ctx.stroke();
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(bx + 90, base - 194, 30, 26);
+        }
+
+        // Trator agrícola vermelho (x = canto esquerdo, pisa no chão)
+        function drawRedTractor(x) {
+            const base = 12 * TILE_SIZE;
+            ctx.fillStyle = '#374151';                 // escapamento
+            ctx.fillRect(x + 60, base - 60, 3, 22);
+            ctx.fillStyle = '#a3e635';                 // cabine e corpo (verde limão)
+            ctx.fillRect(x + 18, base - 62, 26, 24);
+            ctx.fillRect(x + 10, base - 40, 52, 20);
+            ctx.fillStyle = '#4d7c0f';                 // teto e capô
+            ctx.fillRect(x + 14, base - 66, 34, 5);
+            ctx.fillRect(x + 52, base - 36, 22, 16);
+            ctx.strokeStyle = '#1f2937';               // contorno para separar do gramado
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x + 10, base - 40, 52, 20);
+            ctx.strokeRect(x + 18, base - 62, 26, 24);
+            ctx.fillStyle = '#bae6fd';                 // janela
+            ctx.fillRect(x + 22, base - 58, 18, 12);
+            ctx.fillStyle = '#111827';                 // rodas
+            ctx.beginPath(); ctx.arc(x + 22, base - 18, 17, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x + 66, base - 12, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#facc15';                 // calotas
+            ctx.beginPath(); ctx.arc(x + 22, base - 18, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x + 66, base - 12, 4, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Boi com roupa de vaqueiro: chapéu, lenço vermelho e colete
+        function drawCowboyBull(x) {
+            const base = 12 * TILE_SIZE;
+            ctx.fillStyle = '#e7e5e4';                 // rabo e pernas
+            ctx.fillRect(x + 14, base - 18, 6, 18);
+            ctx.fillRect(x + 24, base - 18, 6, 18);
+            ctx.fillRect(x + 40, base - 18, 6, 18);
+            ctx.fillRect(x + 50, base - 18, 6, 18);
+            ctx.fillStyle = '#1c1917';                 // cascos
+            ctx.fillRect(x + 14, base - 2, 6, 2);
+            ctx.fillRect(x + 24, base - 2, 6, 2);
+            ctx.fillRect(x + 40, base - 2, 6, 2);
+            ctx.fillRect(x + 50, base - 2, 6, 2);
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x + 6, base - 36); ctx.lineTo(x + 2, base - 22); ctx.stroke();
+            ctx.fillStyle = '#f5f5f4';                 // corpo
+            ctx.beginPath(); ctx.ellipse(x + 34, base - 30, 26, 15, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#78350f';                 // manchas
+            ctx.beginPath(); ctx.arc(x + 20, base - 34, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x + 46, base - 24, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#92400e';                 // colete de vaqueiro
+            ctx.fillRect(x + 22, base - 42, 16, 24);
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(x + 29, base - 42, 2, 24);
+            ctx.fillStyle = '#f5f5f4';                 // cabeça
+            ctx.fillRect(x + 54, base - 52, 22, 18);
+            ctx.fillStyle = '#fbcfe8';                 // focinho
+            ctx.fillRect(x + 70, base - 40, 8, 9);
+            ctx.fillStyle = '#fef3c7';                 // chifres
+            ctx.fillRect(x + 58, base - 58, 3, 7);
+            ctx.fillRect(x + 68, base - 58, 3, 7);
+            ctx.fillStyle = '#0f172a';                 // olho
+            ctx.fillRect(x + 62, base - 46, 3, 3);
+            ctx.fillStyle = '#dc2626';                 // lenço no pescoço
+            ctx.fillRect(x + 48, base - 37, 10, 7);
+            ctx.fillStyle = '#78350f';                 // chapéu de vaqueiro
+            ctx.fillRect(x + 48, base - 58, 30, 4);
+            ctx.fillRect(x + 54, base - 68, 18, 11);
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(x + 54, base - 60, 18, 2);
+        }
+
+        // Curral: gramado, celeiro, trator e boi ao fundo, cerca e fardos de feno
         function drawCorralBackground() {
-            const barnOff = -(game.cameraX * 0.3) % 300;
-            for (let bx = barnOff - 300; bx < VIEW_WIDTH + 300; bx += 300) {
-                ctx.fillStyle = '#7f1d1d';                       // parede do celeiro
-                ctx.fillRect(bx, 170, 210, 214);
-                ctx.fillStyle = '#451a03';                       // telhado
-                ctx.beginPath();
-                ctx.moveTo(bx - 12, 172);
-                ctx.lineTo(bx + 105, 108);
-                ctx.lineTo(bx + 222, 172);
-                ctx.closePath();
-                ctx.fill();
-                ctx.fillStyle = '#f8fafc';                       // porta com X branco
-                ctx.fillRect(bx + 72, 240, 66, 144);
-                ctx.strokeStyle = '#f8fafc';
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                ctx.moveTo(bx + 72, 240); ctx.lineTo(bx + 138, 384);
-                ctx.moveTo(bx + 138, 240); ctx.lineTo(bx + 72, 384);
-                ctx.stroke();
-                ctx.fillStyle = '#fef3c7';                       // janela
-                ctx.fillRect(bx + 90, 190, 30, 26);
+            const base = 12 * TILE_SIZE;
+            // Nuvens no céu (parallax)
+            const cloudOff = -(game.cameraX * 0.22) % 340;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            for (let x = cloudOff - 160; x < VIEW_WIDTH + 180; x += 340) {
+                drawCloud(x + 40, 78, 1);
+                drawCloud(x + 210, 118, 0.8);
+            }
+            // Gramado verde ao fundo
+            ctx.fillStyle = '#65a30d';
+            ctx.fillRect(0, base - 84, VIEW_WIDTH, 84);
+            ctx.fillStyle = '#4d7c0f';
+            ctx.fillRect(0, base - 84, VIEW_WIDTH, 6);
+            ctx.fillStyle = '#84cc16';
+            const tuftOff = -(game.cameraX * 0.2) % 40;
+            for (let tx = tuftOff - 40; tx < VIEW_WIDTH + 40; tx += 40) {
+                ctx.fillRect(tx, base - 60, 3, 8);
+                ctx.fillRect(tx + 14, base - 38, 3, 8);
+                ctx.fillRect(tx + 28, base - 22, 3, 8);
+            }
+
+            const barnOff = -(game.cameraX * 0.3) % 900;
+            for (let bx = barnOff - 900; bx < VIEW_WIDTH + 900; bx += 900) {
+                drawCorralBarn(bx);
             }
 
             const fenceOff = -(game.cameraX * 0.6) % 64;
-            ctx.fillStyle = '#a16207';                           // postes
+            ctx.fillStyle = '#f8fafc';                           // postes brancos
             for (let fx = fenceOff - 64; fx < VIEW_WIDTH + 64; fx += 64) {
                 ctx.fillRect(fx, 262, 10, 122);
             }
-            ctx.fillStyle = '#b45309';                           // ripas da cerca
+            ctx.fillStyle = '#ffffff';                           // ripas brancas
             ctx.fillRect(0, 288, VIEW_WIDTH, 9);
             ctx.fillRect(0, 334, VIEW_WIDTH, 9);
+
+            // Trator e boi na frente da cerca (paralaxe, no chão)
+            const propOff = -(game.cameraX * 0.45) % 560;
+            for (let px = propOff - 560; px < VIEW_WIDTH + 560; px += 560) {
+                drawRedTractor(px + 120);
+                drawCowboyBull(px + 280);
+            }
+
 
             // Fardos de feno (posição no mundo, andam com a câmera)
             for (let i = 0; i < 40; i++) {
                 const hx = i * 420 + 150 - game.cameraX;
                 if (hx < -60 || hx > VIEW_WIDTH) continue;
                 ctx.fillStyle = '#fde047';
-                ctx.fillRect(hx, 12 * TILE_SIZE - 34, 44, 34);
+                ctx.fillRect(hx, base - 34, 44, 34);
                 ctx.fillStyle = '#ca8a04';
-                ctx.fillRect(hx, 12 * TILE_SIZE - 22, 44, 3);
-                ctx.fillRect(hx, 12 * TILE_SIZE - 10, 44, 3);
+                ctx.fillRect(hx, base - 22, 44, 3);
+                ctx.fillRect(hx, base - 10, 44, 3);
             }
         }
 
@@ -427,6 +627,29 @@
                     ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
                     ctx.lineWidth = 1;
                     ctx.strokeRect(x + 0.5, y + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+                } else if (theme === 'submarino') {
+                    // Areia do fundo do mar
+                    ctx.fillStyle = '#d6b35f';
+                    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                    ctx.fillStyle = '#eab308';
+                    ctx.fillRect(x + 4, y + 6, 8, 3);
+                    ctx.fillRect(x + 18, y + 20, 9, 3);
+                    if (row === 12) {
+                        ctx.fillStyle = '#fde68a';
+                        ctx.fillRect(x, y, TILE_SIZE, 4);
+                    }
+                } else if (theme === 'sorveteria') {
+                    // Piso de fábrica: ladrilho claro com barra rosa no topo
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                    if (row === 12) {
+                        ctx.fillStyle = '#f472b6';
+                        ctx.fillRect(x, y, TILE_SIZE, 5);
+                    }
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillRect(x, y + 15, TILE_SIZE, 2);
                 } else if (theme === 'corral') {
                     // Chão de terra batida com palha
                     ctx.fillStyle = '#78350f';
@@ -539,6 +762,16 @@
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText('?', x + TILE_SIZE / 2 + 1, y + TILE_SIZE / 2 + 2);
+            } else if (tile === TILE.MILK) {
+                // Leite: branco-azulado, com ondas
+                const mw = Math.sin(game.globalTime * 3 + col) * 3;
+                ctx.fillStyle = game.stage.theme === 'submarino' ? 'rgba(248, 250, 252, 0.72)' : 'rgba(241, 245, 249, 0.92)';
+                ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(x, y + 3 + mw, TILE_SIZE, 4);
+                ctx.fillStyle = '#bae6fd';
+                ctx.fillRect(x + 6, y + 16 - mw, 10, 3);
+                ctx.fillRect(x + 20, y + 24 + mw, 7, 3);
             } else if (tile === TILE.WATER) {
                 const wave = Math.sin(game.globalTime * 3 + col) * 3;
                 ctx.fillStyle = '#4d7c0f';

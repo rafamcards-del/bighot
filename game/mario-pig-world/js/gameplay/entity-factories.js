@@ -59,6 +59,24 @@
                 onGround: false,
                 eggCooldown: 0
             };
+            if (type === 'sundae') {          // pote com 3 bolas de sorvete
+                en.w = 28; en.h = 34; en.y = 12 * TILE_SIZE - en.h; en.vx = -52;
+            }
+            if (type === 'cow') {             // vaca bípede que atira leite
+                en.w = 45; en.h = 60; en.y = 12 * TILE_SIZE - en.h; en.vx = -40;
+                en.facing = -1; en.shootCd = 1.2 + Math.random(); en.lobNext = true;
+            }
+            if (type === 'seabull' || type === 'seacow') {
+                // Submarino: meio boi/vaca, meio peixe; nadam em onda, sem gravidade
+                en.w = 44; en.h = 36;
+                en.vx = type === 'seabull' ? -58 : -46;
+                en.swims = true;
+                en.wings = false;
+                en.baseY = (opts.row !== undefined ? opts.row : 6) * TILE_SIZE;
+                en.y = en.baseY;
+                en.flyPhase = Math.random() * 6;
+                en.cruiseVx = en.vx;
+            }
             if (type === 'rat' || type === 'roach') {
                 // Esgoto: pequenos, andam no chão; pisar derrota, encostar só deixa lento
                 // Ratos: dobro do tamanho antigo (24x22 -> 48x44)
@@ -105,6 +123,8 @@
                 starTimer: 0,
                 slowTimer: 0,
                 warpIn: 0,
+                frozenTimer: 0,
+                inMilk: false,
                 fireCooldown: 0,
                 animTimer: 0,
                 dead: false

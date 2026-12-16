@@ -69,7 +69,11 @@
             game.stage = buildStageData(stageIndex);
             randomizeQuestionBlocks(game.stage.grid, game.stage.isBossStage);
             game.player = createPlayer(wasBig, wasFire);
-            if (game.stage.arrivesByPipe) startPipeArrival(game.player);
+            if (game.stage.arrivesByPipe) {
+                const pipeCol = game.stage.startPipeCol ?? 3;
+                game.player.x = (pipeCol + 1) * TILE_SIZE - game.player.w / 2;   // centro do cano
+                startPipeArrival(game.player);
+            }
 
             // Toras de cachorro-quente no rio (com inimigos em cima, se configurado)
             game.logs = [];

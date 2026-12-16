@@ -68,8 +68,8 @@ registerStage(function (stageId) {
 ## Estilos e aparências de boss
 
 - Escala dos inimigos e bosses: os touros (`koopa`) são desenhados e têm hitbox em escala 1,5 (42×57); os ratos em escala 2 (48×44); o segundo boss (`bossConfig.scale: 1.5`) também tem escala 1,5 (desenho e hitbox).
-- `style`: `"fire"` (lança bolas de fogo e pula), `"sauce"` (lança bolas de molho verde e pula), `"fork"` (só ataca de perto: garfo e chifrada) ou `"egg"` (anda devagar e joga ovos, um ou dois de uma vez, mirando no jogador).
-- `look`: `"chef"` (boss com chapéu de cozinheiro, o padrão), `"bull"` (boi-cozinheiro), `"chicken"` (Coronel Frango de terno branco) ou `"sauce"` (embalagem de molho verde, usada no primeiro boss, MOLHO VERDE).
+- `style`: `"fire"` (lança bolas de fogo e pula), `"sauce"` (lança bolas verdes que deixam o herói lento, e pula), `"fork"` (só ataca de perto: garfo e chifrada) ou `"egg"` (anda devagar e joga ovos, um ou dois de uma vez, mirando no jogador).
+- `look`: `"chef"` (boss com chapéu de cozinheiro, o padrão), `"bull"` (boi-cozinheiro), `"chicken"` (Coronel Frango de terno branco) ou `"bacteria"` (bactéria verde com flagelos, usada no primeiro boss, BACTÉRIA).
 - `isFinalBoss: true` marca o último boss do jogo (tela de vitória). Só um boss deve ter isso, no último estágio.
 
 ## Fase de boss
@@ -104,9 +104,11 @@ Fases fora do jogo ficam em `js/reserve/` (hoje: `fase_3_montanhas_de_fogo.js`, 
 
 ## Fase do esgoto (1-2)
 
-`fase_2_esgoto_subsolo.js` tem `arrivesByPipe: true`: o herói sobe do cano no começo da fase (com 1,2 s de invencibilidade). Os inimigos são `rat` (ratos bípedes, em escala 2; os marcados com `chef: true` usam chapéu de cozinheiro) e `roach` (algumas voam): pisar derrota, encostar não machuca, mas deixa o jogador lento por 2,5 s (`applySlowdown`). O tema `sewer` desenha o subsolo.
+`arrivesByPipe: true` com `startPipeCol` faz o herói sair de um cano verde (altura 1, na coluna `startPipeCol`) no começo da fase, aparecendo só acima da boca do cano; a fase 1-2 e a fase 1-3 usam isso. Para isso o grid precisa de `addPipe(grid, startPipeCol, 1)`. Na fase 1-2 também há um cano de altura 2 que o herói pula no final. O herói sobe do cano no começo da fase (com 1,2 s de invencibilidade). Os inimigos são `rat` (ratos bípedes, em escala 2, sem poder de lentidão; os marcados com `chef: true` usam chapéu de cozinheiro) e `roach` (algumas voam): pisar derrota. Encostar no rato não faz nada; a barata encostada deixa o jogador lento por 2,5 s (`applySlowdown`). O tema `sewer` desenha o subsolo.
 
-Algumas baratas (`roach`) voam: criadas com `createEnemy('roach', x, { flies: true, flyY: 190 })`, têm asas e voam em onda como o frango voador; a primeira pisada tira as asas.
+Quem deixa lento (barata, rato ou bola da bactéria) também faz o pulo sair com 70% da força. A bola da bactéria só deixa lento no primeiro acerto; acertando de novo enquanto está lento, causa dano.
+
+Baratas voadoras que passam por cima do herói perdem as asas e caem em cima dele (dano ao cair; depois de tocar o chão voltam a ser baratas normais). Algumas baratas (`roach`) voam: criadas com `createEnemy('roach', x, { flies: true, flyY: 190 })`, têm asas e voam em onda como o frango voador; a primeira pisada tira as asas.
 
 A água de esgoto é o tile `TILE.WATER` (13): não é sólida e mata quem encosta. Ela preenche os poços e o rio (linhas 12 e 13). O rio tem toras de cachorro-quente flutuantes definidas por `floatingLogs: [{ col, cols, enemies: ['rat'|'roach', ...] }]`: quem fica em cima de uma tora a faz afundar aos poucos (`LOG_SINK_SPEED`), e quem não pular a tempo cai na água. Os inimigos listados em `enemies` andam em cima da tora e somem junto com ela.
 
@@ -114,11 +116,11 @@ A água de esgoto é o tile `TILE.WATER` (13): não é sólida e mata quem encos
 
 `hotdogVolley` define quantos cachorros-quentes voadores saem em sequência, do mesmo lado: `2` = o primeiro na altura normal e o segundo, 0,7 s depois, na altura média (`HOTDOG_MEDIUM_Y`); `3` = mais um terceiro na altura baixa, 1,4 s após o primeiro (`hotdogEchoesFor` em `hazards.js`). Hoje só a fase 1-3 tem isso, com `hotdogVolley: 3`.
 
-## Final em forma de vaso
+## Final em forma de lanchonete (ou vaso)
 
-`theme: "corral"` desenha o curral (celeiro, cerca e fardos de feno). Na fase 5 (`fase_4_curral.js`, id 2-1) quase todos os inimigos são touros com `rush: true`: quando o herói está a até 260 px de distância horizontal (e não muito acima ou abaixo), o touro avança na direção dele (`BULL_RUSH_RANGE`, `BULL_RUSH_SPEED` em `enemies.js`), e volta a andar devagar quando o herói se afasta.
+`theme: "corral"` desenha o curral: gramado verde ao fundo, celeiro, cerca e fardos de feno, com trator vermelho e boi de vaqueiro na frente da cerca. Na fase 5 (`fase_4_curral.js`, id 2-1) quase todos os inimigos são touros com `rush: true`: quando o herói está a até 260 px de distância horizontal (e não muito acima ou abaixo), o touro avança na direção dele (`BULL_RUSH_RANGE`, `BULL_RUSH_SPEED` em `enemies.js`), e volta a andar devagar quando o herói se afasta.
 
-`finishStyle: "toilet"` troca a lanchonete do final da fase por um vaso sanitário com uma placa "close the door" na caixa d'água. Hoje só a fase 1-1 tem isso.
+Por padrão, o final da fase é a lanchonete Big Hot. `finishStyle: "pipe"` coloca um cano verde em pé no lugar (usado na fase 1-2). `finishStyle: "toilet"` troca por um vaso sanitário com a placa "close the door" (função `drawToiletFinish`, sem uso hoje).
 
 ## Bloco de Bacon
 
@@ -162,3 +164,47 @@ Com 20 ou mais fases, a lista de tags no `index.html` fica longa e fácil de err
 ## Reserva: Imperador Porcão
 
 O desenho antigo do chefão final (porco com coroa) está em `js/reserve/boss-porco.js`. Esse arquivo não é carregado pelo jogo. As instruções para voltar a usá-lo estão no cabeçalho dele.
+
+## Novidades da v18
+
+- **Tile `MILK` (14):** leite não é sólido (como a água). O herói nada nele: gravidade reduzida, queda máxima de 80, velocidade horizontal 60% e cada toque em pular dá uma braçada para cima. Use `TILE.MILK` no grid.
+- **`finishStyle: "icecream"`:** desenha um caminhão de sorvete com a placa "milk" no lugar do final.
+- **`theme: "sorveteria"`:** fundo de fábrica de leite com tanques, placa SORVETERIA e esteira; piso claro com barra rosa.
+- **Inimigo `sundae`:** pote com 3 bolas de sorvete. Pisar derrota; encostar congela o herói por 2 s (`applyFreeze()`, `p.frozenTimer`).
+- **Inimigo `cow`:** vaca bípede. Quando o herói está na frente dela (420 px horizontais, 120 px verticais), para e atira leite em linha reta (`bossFireballs` com `milk: true`), que causa dano. Pisar derrota.
+- A fase 6 agora é `js/stages/fase_5_sorveteria_fabrica_de_leite.js` (antiga `fase_5_pico_congelado.js`); `index.html` foi atualizado.
+
+## Novidades da v19
+
+- **Bosses pulam em plataformas:** todos os bosses (fogo, molho, garfo, ovos) pulam para uma plataforma mais alta onde o herói está, inclusive atrás dele (alcance horizontal de 320 px, recarga de 1,6 s).
+- **Curral (fase 5):** celeiro vermelho, trator verde-limão (com contorno escuro), cerca branca; caminhão de sorvete "milk" em tamanho 1,6x.
+- **Sorveteria (fase 6):** o lago de leite foi removido (piso comum); o final agora é o cano verde (`finishStyle: "pipe"`). Pote de sorvete redesenhado: olhos na tigela, bolas em cima. Vaca em tamanho 1,5x.
+- **Oceano de Leite (fase 7, arquivo `fase_6_submarino_de_leite.js`):** fase submarina inteira de leite. Nadar: segurar pular sobe, segurar para baixo afunda, pular de novo dá uma braçada. Teto sólido na linha 0.
+- **Inimigos do submarino:** `seabull` (boi) e `seacow` (vaca), com cauda e nadadeira de peixe, nadam em onda. Pisar derrota; encostar machuca. Tipo `row` em `createEnemy(type, x, { row })` define a altura.
+- O tema `submarino` usa o leite translúcido (0,5) para deixar o fundo azul aparecer.
+
+## Novidades da v20: IA de plataforma dos bosses
+
+- Os bosses não pulam mais aleatoriamente. Eles andam atrás do herói e param na beirada da plataforma (não caem, a não ser que o herói esteja abaixo deles) e na frente de paredes.
+- Quando o herói está num nível mais alto (pelo menos 30 px acima) e dentro de 340 px, o boss calcula um pulo que cai em cima da plataforma dele (`bossTryJump`). Se o pulo exigir velocidade horizontal maior que 300 (330 enraged), ele só anda até a beirada.
+- Os helpers estão em `js/gameplay/boss.js`: `bossFrontStatus`, `bossTryJump`, `bossWalkAI`, `bossStopAtLedge`.
+
+## Novidades da v21
+
+- **Ordem das fases:** a nova fase 7 é `fase_7_curral_das_vacas.js` (curral com vacas), entre a sorveteria e o Oceano de Leite. As fases seguintes foram renomeadas: galinheiro → `fase_8_galinheiro_noturno.js`, campo → `fase_9_campo_dos_frangos.js`, ponte → `fase_10_ponte_da_fazenda.js`.
+- **`WORLD_SIZES = [4, 5, 4]`** em `level-builder.js`: o mundo 2 agora tem 5 fases (o boss é `2-5B`). Ao adicionar fases, ajuste esse array.
+- **Vacas:** andam até o herói a 50 px/s (param a 150 px de distância) e atiram alternando: garrafa reta, depois garrafa arremessada em arco (`bf.lob`, com gravidade). Intervalo de 2,2 s.
+- **Peixes do submarino (`seabull` e `seacow`):** aceleram em direção ao herói quando ele está a menos de 320 px (até 170 px/s, também sobem ou descem até a altura dele) e voltam à velocidade de cruzeiro quando ele se afasta (`en.cruiseVx`).
+- **Água do submarino:** mais branca (leite a 0,72 de opacidade, fundo em tons pálidos).
+- Os testes com índices de fase fixos foram atualizados para 13 fases. Lembrete: inimigos fora da câmera não são atualizados (`en.x > cameraX + VIEW_WIDTH + 120`), então testes diretos de inimigos precisam posicionar a câmera.
+
+## Novidades da v22
+
+- **Garrafa reta da vaca:** sai da altura dos pés, fica em pé (gargalo para cima) e desliza pelo chão. Ao bater num tile sólido na altura do corpo (tijolo, cano, bloco) ela quebra e some. A garrafa arremessada continua em arco com gravidade.
+- **Ordem das fases:** a fase submarina (Oceano de Leite) agora é a HUD 7 e o curral das vacas é a HUD 8. Os nomes dos arquivos não mudaram: `fase_6_submarino_de_leite.js` e `fase_7_curral_das_vacas.js` (a ordem vem do `index.html`).
+
+## Novidades da v23
+
+- **Sem precipícios no curral:** as fases do curral (fase 4 e curral das vacas) têm o chão contínuo (`fillGround(grid, 0, 153)`).
+- **Porta do celeiro:** vermelha, com contorno e tábuas pretas e X preto.
+- **Nuvens no céu do curral:** mesmo parallax e formato das outras fases.

@@ -9,6 +9,8 @@
         const VIEW_WIDTH = 800;
         const VIEW_HEIGHT = 450;
         const TILE_SIZE = 32;
+// Boca do cano verde de início (cano de altura 1, na linha 11)
+const START_PIPE_MOUTH_Y = 11 * TILE_SIZE;
         const MAP_ROWS = 14; // 14 * 32 = 448px
 
         const TILE = {
@@ -25,7 +27,8 @@
             PIPE_BR: 10,
             Q_SPATULA: 11, // Espátula de fogo (1x por fase)
             Q_BACON: 12,   // Bloco de Bacon: solta o Bacon (invencibilidade temporária)
-            WATER: 13      // Água de esgoto: não é sólida e mata quem encosta
+            WATER: 13,     // Água de esgoto: não é sólida e mata quem encosta
+            MILK: 14       // Leite: não é sólido; o herói nada nele
         };
 
         const BACON_DURATION = 8; // segundos de invencibilidade piscante

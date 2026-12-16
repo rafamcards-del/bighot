@@ -18,12 +18,14 @@ registerStage(function (stageId) {
     }
   };
   fillGround(grid, 0, 31);
+  addPipe(grid, 3, 1);          // cano verde de onde o herói sai no começo
   fillWater(32, 34);            // poço de esgoto
   fillGround(grid, 35, 70);
   fillWater(71, 73);            // poço de esgoto
   fillGround(grid, 74, 99);
   fillWater(100, 131);          // rio de esgoto (com toras flutuando)
   fillGround(grid, 132, 149);
+  addPipe(grid, 134, 2);        // cano verde que o herói pula no final
 
   grid[8][6] = TILE.Q_COIN;
   grid[8][10] = TILE.BRICK;
@@ -107,5 +109,7 @@ registerStage(function (stageId) {
     timeLimit: 170,
     isBossStage: false,
     arrivesByPipe: true,
+    startPipeCol: 3,
+    finishStyle: "pipe",      // final: cano verde em pé
   };
 });

@@ -68,6 +68,76 @@
             }
         }
 
+        // Caminhão de sorvete com a placa "milk" (final da fase do curral e da fábrica)
+        function drawIceCreamTruck(x) {
+            ctx.save();
+            ctx.translate(x, 12 * TILE_SIZE);
+            ctx.scale(1.6, 1.6);
+            drawIceCreamTruckShape(0, 0);
+            ctx.restore();
+        }
+
+        function drawIceCreamTruckShape(x, base) {
+            ctx.fillStyle = '#ffffff';                       // carroceria
+            ctx.fillRect(x, base - 72, 96, 60);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 1, base - 71, 94, 58);
+            ctx.fillStyle = '#f472b6';                       // faixa rosa
+            ctx.fillRect(x, base - 40, 96, 8);
+            ctx.fillStyle = '#1e293b';                       // janela de atendimento
+            ctx.fillRect(x + 13, base - 60, 52, 26);
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(x + 16, base - 57, 46, 20);
+            for (let k = 0; k < 6; k++) {                    // toldo listrado
+                ctx.fillStyle = k % 2 === 0 ? '#f472b6' : '#ffffff';
+                ctx.fillRect(x + 10 + k * 10, base - 68, 10, 8);
+            }
+            ctx.fillStyle = '#1d4ed8';                       // placa "milk"
+            ctx.fillRect(x + 14, base - 28, 68, 14);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('milk', x + 48, base - 17);
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f472b6';                       // cabine
+            ctx.fillRect(x + 96, base - 52, 22, 40);
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(x + 100, base - 48, 12, 12);
+            ctx.fillStyle = '#f59e0b';                       // casquinha no teto
+            ctx.beginPath();
+            ctx.moveTo(x + 30, base - 72);
+            ctx.lineTo(x + 50, base - 72);
+            ctx.lineTo(x + 40, base - 100);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#f9a8d4';                       // bola de sorvete
+            ctx.beginPath(); ctx.arc(x + 40, base - 104, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#111827';                       // rodas
+            ctx.beginPath(); ctx.arc(x + 20, base - 8, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x + 104, base - 8, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#e5e7eb';
+            ctx.beginPath(); ctx.arc(x + 20, base - 8, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x + 104, base - 8, 3, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Final do esgoto: cano verde em pé
+        function drawGreenPipeFinish(x) {
+            const base = 12 * TILE_SIZE;
+            ctx.fillStyle = '#14532d';
+            ctx.fillRect(x + 6, base - 64, 52, 64);
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(x + 8, base - 62, 48, 60);
+            ctx.fillStyle = '#4ade80';
+            ctx.fillRect(x + 12, base - 62, 8, 60);
+            ctx.fillStyle = '#14532d';
+            ctx.fillRect(x - 2, base - 84, 68, 22);
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(x, base - 82, 64, 18);
+            ctx.fillStyle = '#4ade80';
+            ctx.fillRect(x + 4, base - 82, 10, 18);
+        }
+
         function drawFlagAndCastle() {
             if (game.stage.isBossStage) return;
 
@@ -96,6 +166,14 @@
 
             if (game.stage.finishStyle === 'toilet') {
                 drawToiletFinish(game.stage.castleCol * TILE_SIZE - 8);
+                return;
+            }
+            if (game.stage.finishStyle === 'icecream') {
+                drawIceCreamTruck(game.stage.castleCol * TILE_SIZE - 8);
+                return;
+            }
+            if (game.stage.finishStyle === 'pipe') {
+                drawGreenPipeFinish(game.stage.castleCol * TILE_SIZE - 8);
                 return;
             }
 

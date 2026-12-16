@@ -51,6 +51,42 @@
 
                 en.animTimer += dt * 7;
 
+                // Vaca bípede: para quando o herói está na frente dela e atira leite em linha reta
+                if (en.type === 'cow' && en.state === 'walk' && en.onGround) {
+                    en.shootCd = Math.max(0, (en.shootCd || 0) - dt);
+                    const dxCow = (game.player.x + game.player.w / 2) - (en.x + en.w / 2);
+                    const dyCow = Math.abs(game.player.y - en.y);
+                    if (!game.player.dead && Math.abs(dxCow) < 420 && dyCow < 120) {
+                        en.facing = dxCow > 0 ? 1 : -1;
+                        // anda em direção ao herói até ficar a distância de tiro
+                        en.vx = Math.abs(dxCow) > 150 ? en.facing * 50 : 0;
+                        if (en.shootCd <= 0) {
+                            // alterna: garrafa reta, depois garrafa arremessada em arco
+                            en.lobNext = !en.lobNext;
+                            const lob = en.lobNext;
+                            game.bossFireballs.push({
+                                x: en.facing > 0 ? en.x + en.w : en.x - 14,
+                                // garrafa reta: em pé, com a base no chão; arremessada: sai da altura do ombro
+                                y: lob ? en.y + 30 : en.y + en.h - 16,
+                                w: 14,
+                                h: lob ? 10 : 16,
+                                vx: en.facing * (lob ? 240 : 220),
+                                vy: lob ? -560 : 0,
+                                milk: true,
+                                bottle: true,
+                                lob,
+                                life: 3
+                            });
+                            en.shootCd = 2.2;
+                            sound.bump();
+                        }
+                    } else if (en.vx === 0) {
+                        en.vx = (en.facing || -1) * 40;
+                    } else {
+                        en.facing = en.vx > 0 ? 1 : -1;
+                    }
+                }
+
                 // Touro de curral: quando o herói chega perto, avança para cima dele
                 if (en.rush && en.state === 'walk' && en.onGround) {
                     const dxRush = (game.player.x + game.player.w / 2) - (en.x + en.w / 2);
@@ -68,15 +104,40 @@
                 // Frango voador (com asas): voa em onda, sem gravidade
                 // Em cima de tora: anda na tora e acompanha quando ela afunda
                 const riding = !!(en.log && !en.log.gone);
-                const flying = !riding && !!en.wings;
+                const flying = !riding && (!!en.wings || !!en.swims);
                 if (riding) {
                     en.y = en.log.y - en.h;
                     en.vy = 0;
                     en.onGround = true;
                 } else if (flying) {
-                    en.flyPhase += dt * 2.6;
-                    en.y = en.baseY + Math.sin(en.flyPhase) * 34;
+                    if (en.swims) {
+                        // Aceleram em direção ao herói quando ele está perto (cruzeiro quando longe)
+                        const hero = game.player;
+                        const dxS = (hero.x + hero.w / 2) - (en.x + en.w / 2);
+                        const dyS = (hero.y + hero.h / 2) - (en.baseY + en.h / 2);
+                        if (Math.abs(dxS) < 320 && !hero.dead) {
+                            en.vx += Math.sign(dxS || 1) * 420 * dt;
+                            en.vx = Math.max(-170, Math.min(170, en.vx));
+                            en.baseY += Math.sign(dyS) * Math.min(Math.abs(dyS), 120 * dt);
+                            en.baseY = Math.max(32, Math.min(11 * TILE_SIZE - en.h, en.baseY));
+                        } else {
+                            en.vx += (en.cruiseVx - en.vx) * Math.min(1, dt * 2);
+                        }
+                    }
+                    const swimming = !!en.swims;
+                    en.flyPhase += dt * (swimming ? 1.4 : 2.6);
+                    en.y = en.baseY + Math.sin(en.flyPhase) * (swimming ? 22 : 34);
                     en.vy = 0;
+                    // Barata voadora: se o herói passa por baixo, perde as asas e cai em cima dele
+                    if (en.type === 'roach') {
+                        const pcxR = p.x + p.w / 2;
+                        const ecxR = en.x + en.w / 2;
+                        if (!p.dead && Math.abs(pcxR - ecxR) < (en.w + p.w) / 2 - 4 && p.y > en.y && p.y - en.y < 230) {
+                            en.wings = false;
+                            en.dropped = true;
+                            sound.bump();
+                        }
+                    }
                     // Frango voador: se o herói passa por baixo dele, solta um ovo na cabeça
                     if (en.type === 'flying_chicken') {
                         en.eggCooldown = Math.max(0, en.eggCooldown - dt);
@@ -107,6 +168,11 @@
                     if (en.state === 'shell_slide') sound.bump();
                 }
                 if (!flying && !riding) moveEntityY(en, dt, false);
+                if (en.dropped && en.onGround) en.dropped = false;
+                if (en.dropped && en.y > VIEW_HEIGHT) {
+                    enemies.splice(i, 1);
+                    continue;
+                }
 
                 if (riding) {
                     const log = en.log;
@@ -171,7 +237,7 @@
                             p.vy = -430;
                             sound.stomp();
                             addScore(100, en.x, en.y);
-                        } else if (en.type === 'ketchup' || en.type === 'mustard' || en.type === 'flying_chicken' || en.type === 'rat' || en.type === 'roach') {
+                        } else if (en.type === 'ketchup' || en.type === 'mustard' || en.type === 'flying_chicken' || en.type === 'rat' || en.type === 'roach' || en.type === 'sundae' || en.type === 'cow' || en.type === 'seabull' || en.type === 'seacow') {
                             en.state = 'squashed';
                             en.deadTimer = 0.45;
                             en.vx = 0;
@@ -196,7 +262,13 @@
                                 sound.stomp();
                             }
                         }
-                    } else if (en.type === 'rat' || en.type === 'roach') {
+                    } else if (en.type === 'roach' && en.dropped) {
+                        hurtPlayer();          // barata que caiu das asas machuca quando cai em cima
+                    } else if (en.type === 'sundae') {
+                        applyFreeze();        // pote de sorvete: não machuca, congela
+                    } else if (en.type === 'rat') {
+                        // rato: encostar não machuca nem deixa lento
+                    } else if (en.type === 'roach') {
                         applySlowdown();
                     } else {
                         if (en.state === 'shell') {

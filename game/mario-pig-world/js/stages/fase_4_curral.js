@@ -3,11 +3,8 @@ registerStage(function (stageId) {
   const cols = 154;
   const grid = createEmptyGrid(cols);
 
-  fillGround(grid, 0, 28);
-  fillGround(grid, 32, 56);
-  fillGround(grid, 60, 86);
-  fillGround(grid, 90, 118);
-  fillGround(grid, 122, 153);
+  // Chão contínuo: sem precipícios
+  fillGround(grid, 0, 153);
 
   grid[8][10] = TILE.BRICK;
   grid[8][11] = TILE.Q_MUSHROOM;
@@ -107,6 +104,7 @@ registerStage(function (stageId) {
     id: stageId,
     name: "Curral",
     theme: "corral",
+    finishStyle: "icecream",   // final: caminhão de sorvete com a placa "milk"
     cols,
     width: cols * TILE_SIZE,
     grid,

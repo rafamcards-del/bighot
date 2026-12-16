@@ -4,6 +4,7 @@ registerStage(function (stageId) {
   const grid = createEmptyGrid(cols);
 
   fillGround(grid, 0, 29);
+  addPipe(grid, 3, 1);          // cano verde de onde o herói sai no começo
   fillGround(grid, 33, 52);
   fillGround(grid, 56, 76);
   fillGround(grid, 80, 108);
@@ -107,6 +108,8 @@ registerStage(function (stageId) {
   ].map((e) => createEnemy(e.type, e.col * TILE_SIZE));
 
   return {
+    arrivesByPipe: true,
+    startPipeCol: 3,
     id: stageId,
     name: "Estrada Ensolarada",
     theme: "day",

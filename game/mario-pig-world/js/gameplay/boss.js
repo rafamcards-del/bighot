@@ -27,6 +27,58 @@
             }
         }
 
+        // Inteligência de plataforma: o boss persegue o herói, para na beirada e só pula
+        // quando o pulo calculado cai em cima da plataforma onde o herói está.
+        function bossFrontStatus(b, dir) {
+            const frontX = dir > 0 ? b.x + b.w + 2 : b.x - 2;
+            const col = Math.floor(frontX / TILE_SIZE);
+            const footRow = Math.floor((b.y + b.h + 4) / TILE_SIZE);
+            const bodyRow = Math.floor((b.y + b.h - 12) / TILE_SIZE);
+            return {
+                ledge: !isSolidTile(getTile(col, footRow)),
+                wall: isSolidTile(getTile(col, bodyRow))
+            };
+        }
+
+        // Pulo calculado: sobe o suficiente para passar a altura do herói e cai em cima dele
+        function bossTryJump(b, p, enraged) {
+            if (b.hopCooldown > 0 || p.dead || !p.onGround) return false;
+            const G = PHYSICS.GRAVITY;
+            const dx = (p.x + p.w / 2) - (b.x + b.w / 2);
+            const rise = (b.y + b.h) - (p.y + p.h);       // > 0: herói está num nível mais alto
+            if (rise < 30 || Math.abs(dx) > 340) return false;
+            const clearance = 40;
+            const vy0 = -Math.sqrt(2 * G * (rise + clearance));
+            const T = (-vy0 / G) + Math.sqrt(2 * clearance / G);
+            const vx = dx / T;
+            if (Math.abs(vx) > (enraged ? 330 : 300)) return false;  // longe demais para pular daqui
+            b.vy = vy0;
+            b.vx = vx;
+            b.onGround = false;
+            b.hopCooldown = 0.5;
+            sound.bump();
+            return true;
+        }
+
+        // Anda atrás do herói; não cai da beirada (a não ser que o herói esteja abaixo)
+        function bossWalkAI(b, p, moveSpeed) {
+            const dx = (p.x + p.w / 2) - (b.x + b.w / 2);
+            if (Math.abs(dx) < 14) { b.vx = 0; return; }
+            const dir = dx > 0 ? 1 : -1;
+            const heroBelow = p.y > b.y + 40;
+            const front = bossFrontStatus(b, dir);
+            if ((front.ledge && !heroBelow) || front.wall) { b.vx = 0; return; }
+            b.vx = dir * moveSpeed;
+        }
+
+        function bossStopAtLedge(b, p) {
+            if (b.vx === 0) return;
+            const dir = b.vx > 0 ? 1 : -1;
+            const front = bossFrontStatus(b, dir);
+            const heroBelow = p.y > b.y + 40;
+            if ((front.ledge && !heroBelow) || front.wall) b.vx = 0;
+        }
+
         function updateBoss(dt) {
             const b = game.boss;
             const p = game.player;
@@ -40,16 +92,18 @@
             const moveSpeed = enraged ? b.enragedSpeed : b.baseSpeed;
 
             b.animTimer += dt * (enraged ? 11 : 7);
+            b.hopCooldown = Math.max(0, (b.hopCooldown || 0) - dt);
             if (b.hurtTimer > 0) b.hurtTimer = Math.max(0, b.hurtTimer - dt);
 
             b.facing = (p.x + p.w / 2) < (b.x + b.w / 2) ? -1 : 1;
 
             if (b.style === 'fork') {
                 updateForkBoss(b, p, dt, enraged);
-            } else if (Math.abs(b.vx) < moveSpeed * 0.5) {
-                b.vx = b.facing * moveSpeed;
-            } else {
-                b.vx = Math.sign(b.vx) * moveSpeed;
+                if (!b.attack && b.onGround && !bossTryJump(b, p, enraged)) {
+                    bossStopAtLedge(b, p);
+                }
+            } else if (b.onGround && !bossTryJump(b, p, enraged)) {
+                bossWalkAI(b, p, moveSpeed);
             }
 
             b.x += b.vx * dt;
@@ -61,14 +115,6 @@
                 b.vx = -moveSpeed;
             }
 
-            b.jumpTimer -= dt;
-            if ((b.style === 'fire' || b.style === 'sauce') && b.jumpTimer <= 0 && b.onGround) {
-                b.vy = enraged ? -610 : -540;
-                b.vx = b.facing * moveSpeed;
-                b.onGround = false;
-                b.jumpTimer = enraged ? 1.55 : 2.35;
-                sound.bump();
-            }
 
             b.vy = Math.min(PHYSICS.MAX_FALL_SPEED, b.vy + PHYSICS.GRAVITY * dt);
             moveEntityY(b, dt, false);
@@ -266,14 +312,26 @@
             const p = game.player;
             for (let i = game.bossFireballs.length - 1; i >= 0; i--) {
                 const bf = game.bossFireballs[i];
-                if (bf.egg) {
+                if (bf.egg || bf.lob) {
                     bf.vy += PHYSICS.GRAVITY * 0.85 * dt;
                 }
                 bf.x += bf.vx * dt;
                 bf.y += bf.vy * dt;
                 bf.life -= dt;
 
-                if (bf.egg) {
+                // Garrafa reta: desliza em pé pelo chão e quebra ao bater num objeto
+                if (bf.bottle && !bf.lob) {
+                    const frontX = bf.vx > 0 ? bf.x + bf.w : bf.x;
+                    const frontCol = Math.floor(frontX / TILE_SIZE);
+                    const bodyRow = Math.floor((bf.y + bf.h / 2) / TILE_SIZE);
+                    if (isSolidTile(getTile(frontCol, bodyRow))) {
+                        spawnFireParticles(bf.x + bf.w / 2, bf.y + bf.h / 2, 6);
+                        game.bossFireballs.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                if (bf.egg || bf.lob) {
                     const cx = Math.floor((bf.x + bf.w / 2) / TILE_SIZE);
                     const cy = Math.floor((bf.y + bf.h / 2) / TILE_SIZE);
                     if (bf.y + bf.h >= 12 * TILE_SIZE || isSolidTile(getTile(cx, cy))) {
@@ -284,7 +342,9 @@
                 }
 
                 if (!p.dead && rectsOverlap(p, bf)) {
-                    hurtPlayer();
+                    // 1º acerto: deixa lento. Acerto enquanto já está lento: causa dano.
+                    if (bf.sauce && game.player.slowTimer <= 0) applySlowdown();
+                    else hurtPlayer();
                     spawnFireParticles(bf.x + bf.w / 2, bf.y + bf.h / 2, 6);
                     game.bossFireballs.splice(i, 1);
                     continue;

@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const KNOWN_ENEMY_TYPES = ['ketchup', 'mustard', 'koopa', 'flame', 'flying_chicken', 'rat', 'roach'];
+    const KNOWN_ENEMY_TYPES = ['ketchup', 'mustard', 'koopa', 'flame', 'flying_chicken', 'rat', 'roach', 'sundae', 'cow', 'seabull', 'seacow'];
 
     function isInt(v) {
         return typeof v === 'number' && Number.isInteger(v);
@@ -94,8 +94,8 @@
             if (cfg && cfg.style !== undefined && !['fire', 'fork', 'egg', 'sauce'].includes(cfg.style)) {
                 problems.push(`${tag}: "bossConfig.style" precisa ser "fire", "fork", "egg" ou "sauce" (valor: ${cfg.style})`);
             }
-            if (cfg && cfg.look !== undefined && !['chef', 'bull', 'chicken', 'sauce'].includes(cfg.look)) {
-                problems.push(`${tag}: "bossConfig.look" precisa ser "chef", "bull", "chicken" ou "sauce" (valor: ${cfg.look})`);
+            if (cfg && cfg.look !== undefined && !['chef', 'bull', 'chicken', 'bacteria'].includes(cfg.look)) {
+                problems.push(`${tag}: "bossConfig.look" precisa ser "chef", "bull", "chicken" ou "bacteria" (valor: ${cfg.look})`);
             }
             if (isInt(cols)) {
                 const s = stage.bossArenaStartCol;

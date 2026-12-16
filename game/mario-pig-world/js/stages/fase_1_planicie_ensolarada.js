@@ -103,7 +103,6 @@ registerStage(function (stageId) {
     enemies,
     flagCol: 136,
     castleCol: 141,
-    finishStyle: "toilet", // o final desta fase é um vaso sanitário
     timeLimit: 120,
     isBossStage: false,
   };

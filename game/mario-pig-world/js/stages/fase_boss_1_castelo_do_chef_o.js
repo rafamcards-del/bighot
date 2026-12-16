@@ -63,7 +63,8 @@ registerStage(function (stageId) {
   const enemies = [
     { type: "flame", col: 12 },
     { type: "flame", col: 25 },
-    { type: "koopa", col: 28 },
+    { type: "roach", col: 18 },
+    { type: "roach", col: 38 },
     { type: "flame", col: 42 },
   ].map((e) => createEnemy(e.type, e.col * TILE_SIZE));
 
@@ -84,7 +85,7 @@ registerStage(function (stageId) {
     bossArenaEndCol: 73,
     // Valores explícitos (iguais aos padrões antigos de createBoss)
     bossConfig: {
-      name: "MOLHO VERDE",
+      name: "BACTÉRIA",
       hp: 8,
       baseSpeed: 95,
       enragedSpeed: 150,
@@ -92,7 +93,7 @@ registerStage(function (stageId) {
       doubleShot: false,
       isFinalBoss: false,
       style: "sauce",
-      look: "sauce",
+      look: "bacteria",
     },
   };
 });

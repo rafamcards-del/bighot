@@ -155,6 +155,22 @@ function drawHeroSprite(targetCtx, footX, footY, scale = 1, opts = {}) {
 function drawPlayer() {
   const p = game.player;
   if (!p) return;
+  // Saindo do cano: só aparece acima da boca do cano
+  if (p.warpIn > 0 && game.stage.arrivesByPipe) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-2000, -2000, 6000, START_PIPE_MOUTH_Y + 2000);
+    ctx.clip();
+    drawPlayerSprite();
+    ctx.restore();
+    return;
+  }
+  drawPlayerSprite();
+}
+
+function drawPlayerSprite() {
+  const p = game.player;
+  if (!p) return;
 
   if (p.invincibleTimer > 0 && Math.floor(p.invincibleTimer * 16) % 2 === 0) {
     return;
@@ -181,6 +197,12 @@ function drawPlayer() {
     jumping: !p.onGround,
     animPhase: p.animTimer,
   });
+  // Congelado pelo pote de sorvete: capa de gelo
+  if (p.frozenTimer > 0) {
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = "#bae6fd";
+    ctx.fillRect(p.x - 3, p.y - 3, p.w + 6, p.h + 6);
+  }
   ctx.globalAlpha = 1;
 }
 

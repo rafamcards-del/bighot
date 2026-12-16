@@ -43,7 +43,7 @@
 
         // Id exibido no HUD: mundo-fase, com 4 fases por mundo (1-1, 1-2, 1-3, 1-4, 2-1...)
         // Quantas fases cada mundo tem (4 em cada mundo: 1-1, 1-2, 1-3 e o boss 1-4)
-        const WORLD_SIZES = [4, 4, 4];
+        const WORLD_SIZES = [4, 5, 4];
 
         function stageIdFor(stageIndex) {
             let rest = stageIndex;

@@ -46,6 +46,16 @@
             p.slowTimer = 2.5;
         }
 
+        // Pote de sorvete: congela o herói (não anda nem pula) por 2 s
+        function applyFreeze() {
+            const p = game.player;
+            if (p.frozenTimer <= 0) {
+                addFloatingText(p.x + p.w / 2, p.y - 14, 'CONGELADO!', '#7dd3fc');
+                sound.bump();
+            }
+            p.frozenTimer = 2.0;
+        }
+
         function updatePlayer(dt) {
             const p = game.player;
 
@@ -61,10 +71,23 @@
             // Saindo do cano de esgoto: sobe do chão sem controle
             if (p.warpIn > 0) {
                 p.warpIn = Math.max(0, p.warpIn - dt);
-                const groundY = 12 * TILE_SIZE - p.h;
                 p.vx = 0;
                 p.vy = 0;
-                p.y = p.warpIn > 0 ? groundY + 36 * (p.warpIn / PIPE_ARRIVAL_TIME) : groundY;
+                // Sobe da boca do cano: começa escondido abaixo da boca e termina em cima do cano
+                const standY = START_PIPE_MOUTH_Y - p.h;
+                p.y = standY + (p.h + 4) * (p.warpIn / PIPE_ARRIVAL_TIME);
+                return;
+            }
+
+            // Congelado: não anda nem pula, só cai
+            if (p.frozenTimer > 0) {
+                p.frozenTimer = Math.max(0, p.frozenTimer - dt);
+                p.vx = 0;
+                p.jumpBufferTimer = 0;
+                input.jumpPressed = false;
+                p.vy = Math.min(PHYSICS.MAX_FALL_SPEED, p.vy + PHYSICS.GRAVITY * dt);
+                moveEntityY(p, dt, true);
+                if (p.y > VIEW_HEIGHT + 40) killPlayer();
                 return;
             }
 
@@ -94,9 +117,14 @@
             }
 
             // Movimento horizontal (agachado no chão desliza suavemente pelo atrito)
-            const slowMul = p.slowTimer > 0 ? 0.5 : 1; // ratos e baratas deixam o jogador lento
+            // Leite: o herói nada (anda mais devagar)
+            const milkCol = Math.floor((p.x + p.w / 2) / TILE_SIZE);
+            const milkRow = Math.floor((p.y + p.h / 2) / TILE_SIZE);
+            p.inMilk = getTile(milkCol, milkRow) === TILE.MILK;
+            const milkMul = p.inMilk ? 0.6 : 1;
+            const slowMul = p.slowTimer > 0 ? 0.5 : 1; // baratas e bactérias deixam o jogador lento
             const baconMul = p.starTimer > 0 ? 1.4 : 1; // com Bacon o herói fica mais rápido
-            const maxSpeed = (input.run ? PHYSICS.RUN_SPEED : PHYSICS.WALK_SPEED) * slowMul * baconMul;
+            const maxSpeed = (input.run ? PHYSICS.RUN_SPEED : PHYSICS.WALK_SPEED) * slowMul * baconMul * milkMul;
             const accel = p.onGround ? PHYSICS.ACCEL_GROUND : PHYSICS.ACCEL_AIR;
             const canMoveHoriz = !(p.crouching && p.onGround);
 
@@ -135,9 +163,19 @@
                 p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
             }
 
+            // Nadando no leite: cada toque em pular dá uma braçada para cima
+            if (p.inMilk && p.jumpBufferTimer > 0) {
+                p.vy = -170;
+                p.jumpBufferTimer = 0;
+                p.onGround = false;
+                sound.jump(p.isBig);
+            }
+
             if (p.jumpBufferTimer > 0 && p.coyoteTimer > 0) {
                 const speedRatio = Math.abs(p.vx) / PHYSICS.RUN_SPEED;
-                p.vy = PHYSICS.JUMP_VELOCITY + PHYSICS.RUN_JUMP_BONUS * speedRatio;
+                // Lento (barata, rato ou bactéria): o pulo sai mais baixo (70% da força)
+                const slowJumpMul = p.slowTimer > 0 ? 0.7 : 1;
+                p.vy = (PHYSICS.JUMP_VELOCITY + PHYSICS.RUN_JUMP_BONUS * speedRatio) * slowJumpMul;
                 p.onGround = false;
                 p.coyoteTimer = 0;
                 p.jumpBufferTimer = 0;
@@ -148,7 +186,14 @@
                 p.vy += PHYSICS.GRAVITY * 1.45 * dt;
             }
 
-            p.vy = Math.min(PHYSICS.MAX_FALL_SPEED, p.vy + PHYSICS.GRAVITY * dt);
+            // No leite o herói afunda devagar
+            p.vy = Math.min(p.inMilk ? 80 : PHYSICS.MAX_FALL_SPEED, p.vy + PHYSICS.GRAVITY * (p.inMilk ? 0.3 : 1) * dt);
+            // Nadando: segurar pular sobe, segurar para baixo afunda
+            if (p.inMilk) {
+                if (input.jump) p.vy -= 700 * dt;
+                if (input.down) p.vy += 500 * dt;
+                p.vy = Math.max(-170, Math.min(120, p.vy));
+            }
 
             const hitX = moveEntityX(p, dt);
             if (hitX) p.vx = 0;
