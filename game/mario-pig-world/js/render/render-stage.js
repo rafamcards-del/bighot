@@ -312,19 +312,9 @@
                 ctx.arc(630, 145, 52, 0, Math.PI * 2);
                 ctx.fill();
 
-                const cloudOffset = -(game.cameraX * 0.22) % 340;
-                ctx.fillStyle = 'rgba(254, 215, 170, 0.45)';
-                for (let x = cloudOffset - 160; x < VIEW_WIDTH + 180; x += 340) {
-                    drawCloud(x + 40, 78, 1);
-                    drawCloud(x + 210, 118, 0.8);
-                }
+                drawInteractiveClouds('rgba(254, 215, 170, 0.45)');
             } else {
-                const cloudOffset = -(game.cameraX * 0.22) % 340;
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-                for (let x = cloudOffset - 160; x < VIEW_WIDTH + 180; x += 340) {
-                    drawCloud(x + 40, 76, 1);
-                    drawCloud(x + 210, 118, 0.8);
-                }
+                drawInteractiveClouds('rgba(255, 255, 255, 0.92)');
             }
 
             const hillOffset = -(game.cameraX * 0.35) % 420;
@@ -535,15 +525,42 @@
         }
 
         // Curral: gramado, celeiro, trator e boi ao fundo, cerca e fardos de feno
+        // Nuvens interativas (todas as fases com céu): o vento as faz derivar, flutuar e o herói, ao pular
+        // por baixo delas, as empurra (depois elas voltam devagar à posição).
+        const corralCloudShapes = [{ x: 40, y: 78, s: 1 }, { x: 210, y: 118, s: 0.8 }];
+        const corralCloudPush = [0, 0];
+        let corralCloudLastT = null;
+
+        function drawInteractiveClouds(fill) {
+            const p = game.player;
+            const t = game.globalTime || 0;
+            const dt = corralCloudLastT === null ? 0 : Math.min(0.05, Math.max(0, t - corralCloudLastT));
+            corralCloudLastT = t;
+            const period = 340;
+            const camX = game.cameraX * 0.22;
+            const heroSx = (p.x + p.w / 2) - game.cameraX;
+            ctx.fillStyle = fill;
+            corralCloudShapes.forEach((shape, j) => {
+                corralCloudPush[j] *= Math.exp(-dt * 5);
+                const drift = t * 9;                                        // vento
+                const bob = Math.sin(t * 1.3 + j * 2) * 3;                   // flutuação
+                const base = ((shape.x - camX + drift + corralCloudPush[j]) % period + period) % period - 160;
+                for (let sx = base - period; sx < VIEW_WIDTH + period; sx += period) {
+                    drawCloud(sx, shape.y + bob, shape.s);
+                    // herói pulando por baixo desta nuvem: empurra
+                    const halfW = 60 * shape.s;
+                    // o herói sobe por baixo da nuvem (faixa de altura que o pulo alcança)
+                    if (p.vy < 0 && !p.dead && Math.abs(heroSx - sx) < halfW &&
+                        p.y > shape.y + 10 && p.y < shape.y + 230) {
+                        corralCloudPush[j] = Math.max(-40, Math.min(40, corralCloudPush[j] + (heroSx < sx ? 1 : -1) * 2));
+                    }
+                }
+            });
+        }
+
         function drawCorralBackground() {
             const base = 12 * TILE_SIZE;
-            // Nuvens no céu (parallax)
-            const cloudOff = -(game.cameraX * 0.22) % 340;
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-            for (let x = cloudOff - 160; x < VIEW_WIDTH + 180; x += 340) {
-                drawCloud(x + 40, 78, 1);
-                drawCloud(x + 210, 118, 0.8);
-            }
+            drawInteractiveClouds('rgba(255, 255, 255, 0.92)');
             // Gramado verde ao fundo
             ctx.fillStyle = '#65a30d';
             ctx.fillRect(0, base - 84, VIEW_WIDTH, 84);

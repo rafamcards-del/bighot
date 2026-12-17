@@ -27,7 +27,7 @@
                 p.y = p.riding.y - p.h;
                 p.vy = 0;
                 p.onGround = true;
-                p.riding.sinking = true;
+                p.riding.contact = 0.12;
             }
         }
 

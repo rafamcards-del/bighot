@@ -69,7 +69,7 @@
             if (type === 'seabull' || type === 'seacow') {
                 // Submarino: meio boi/vaca, meio peixe; nadam em onda, sem gravidade
                 en.w = 44; en.h = 36;
-                en.vx = type === 'seabull' ? -58 : -46;
+                en.vx = -PHYSICS.RUN_SPEED;   // mesma velocidade da corrida do herói
                 en.swims = true;
                 en.wings = false;
                 en.baseY = (opts.row !== undefined ? opts.row : 6) * TILE_SIZE;

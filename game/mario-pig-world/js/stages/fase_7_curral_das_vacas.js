@@ -5,6 +5,7 @@ registerStage(function (stageId) {
 
   // Chão contínuo: sem precipícios
   fillGround(grid, 0, 153);
+  addPipe(grid, 3, 1);          // cano verde de onde o herói sai no começo
 
   grid[8][10] = TILE.BRICK;
   grid[8][11] = TILE.Q_MUSHROOM;
@@ -109,7 +110,9 @@ registerStage(function (stageId) {
     id: stageId,
     name: "Curral das Vacas",
     theme: "corral",
-    finishStyle: "icecream",   // final: caminhão de sorvete com a placa "milk"
+    finishStyle: "burger",     // final: lanchonete Big Hot com um hambúrguer no topo
+    arrivesByPipe: true,
+    startPipeCol: 3,
     cols,
     width: cols * TILE_SIZE,
     grid,

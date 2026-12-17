@@ -116,8 +116,7 @@
                         const dxS = (hero.x + hero.w / 2) - (en.x + en.w / 2);
                         const dyS = (hero.y + hero.h / 2) - (en.baseY + en.h / 2);
                         if (Math.abs(dxS) < 320 && !hero.dead) {
-                            en.vx += Math.sign(dxS || 1) * 420 * dt;
-                            en.vx = Math.max(-170, Math.min(170, en.vx));
+                            en.vx = Math.sign(dxS || 1) * PHYSICS.RUN_SPEED;
                             en.baseY += Math.sign(dyS) * Math.min(Math.abs(dyS), 120 * dt);
                             en.baseY = Math.max(32, Math.min(11 * TILE_SIZE - en.h, en.baseY));
                         } else {
@@ -291,6 +290,7 @@ const BULL_RUSH_RANGE = 260;   // distância horizontal que faz o touro avançar
 const BULL_RUSH_SPEED = 190;
 const BULL_WALK_SPEED = 72;
 const LOG_SINK_SPEED = 9;          // px/s quando alguém está em cima
+const LOG_RISE_SPEED = 30;         // px/s para voltar à altura original
 const WATER_TOP_Y = 12 * TILE_SIZE; // superfície da água
 
 function createFloatingLog(cfg) {
@@ -307,7 +307,19 @@ function createFloatingLog(cfg) {
 function updateLogs(dt) {
     if (!game.logs || game.logs.length === 0) return;
     for (const log of game.logs) {
-        if (log.sinking) log.y += LOG_SINK_SPEED * dt;
+        if (log.baseY === undefined) log.baseY = log.y;
+        // 'contact' é renovado a cada quadro em que o herói está em cima do tronco
+        if (log.contact > 0) {
+            log.contact -= dt;
+            log.sinking = true;
+        } else {
+            log.sinking = false;
+        }
+        if (log.sinking) {
+            log.y += LOG_SINK_SPEED * dt;
+        } else if (log.y > log.baseY) {
+            log.y = Math.max(log.baseY, log.y - LOG_RISE_SPEED * dt);   // sobe de volta
+        }
         if (log.y > WATER_TOP_Y + 6) log.gone = true;
     }
     game.logs = game.logs.filter((l) => !l.gone);

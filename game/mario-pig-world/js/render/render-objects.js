@@ -68,6 +68,28 @@
             }
         }
 
+        // Hambúrguer no topo da lanchonete Big Hot
+        function drawHamburgerTop(cx, cy) {
+            const hx = cx + 19;
+            const hy = cy - 18;
+            ctx.fillStyle = '#d97706';                        // pão de cima
+            ctx.beginPath();
+            ctx.ellipse(hx + 40, hy + 9, 38, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';                        // gergelim
+            ctx.fillRect(hx + 20, hy + 5, 3, 2);
+            ctx.fillRect(hx + 40, hy + 3, 3, 2);
+            ctx.fillRect(hx + 58, hy + 6, 3, 2);
+            ctx.fillStyle = '#22c55e';                        // alface
+            ctx.fillRect(hx + 4, hy + 17, 72, 5);
+            ctx.fillStyle = '#ef4444';                        // tomate
+            ctx.fillRect(hx + 6, hy + 22, 68, 4);
+            ctx.fillStyle = '#78350f';                        // carne
+            ctx.fillRect(hx + 4, hy + 26, 72, 7);
+            ctx.fillStyle = '#d97706';                        // pão de baixo
+            ctx.fillRect(hx + 4, hy + 33, 72, 7);
+        }
+
         // Caminhão de sorvete com a placa "milk" (final da fase do curral e da fábrica)
         function drawIceCreamTruck(x) {
             ctx.save();
@@ -216,6 +238,8 @@
             for (let mx = 0; mx < 6; mx++) {
                 ctx.fillRect(hdX + 8 + mx * 6, hdY + (mx % 2 === 0 ? 12 : 14), 5, 2.5);
             }
+
+            if (game.stage.finishStyle === 'burger') drawHamburgerTop(cx, cy);
 
             // Placa "Big Hot" acima da porta
             const signW = 86;

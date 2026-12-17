@@ -64,5 +64,9 @@ registerStage(function (stageId) {
     timeLimit: 170,
     isBossStage: false,
     finishStyle: "pipe",      // final: cano verde
+    hasFlyingHotdogs: true,   // cachorros-quentes voadores, como na fase 3
+    hotdogVolley: 2,          // cada salva: um pela direita e o próximo pela esquerda
+    hotdogBothSides: true,
+    hotdogBudget: 4,          // total: 2 da direita e 2 da esquerda
   };
 });

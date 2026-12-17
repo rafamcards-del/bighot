@@ -208,3 +208,16 @@ O desenho antigo do chefão final (porco com coroa) está em `js/reserve/boss-po
 - **Sem precipícios no curral:** as fases do curral (fase 4 e curral das vacas) têm o chão contínuo (`fillGround(grid, 0, 153)`).
 - **Porta do celeiro:** vermelha, com contorno e tábuas pretas e X preto.
 - **Nuvens no céu do curral:** mesmo parallax e formato das outras fases.
+
+## Novidades da v24
+
+- **Nuvens do curral são interativas** (`drawCorralClouds` em `render-stage.js`): derivam com o vento, flutuam de leve e são empurradas quando o herói sobe por baixo delas. Depois voltam devagar à posição (`corralCloudPush`, decaimento exponencial).
+
+## Novidades da v25
+
+- **Todas as nuvens são interativas:** `drawInteractiveClouds(cor)` (em `render-stage.js`) é usada por todas as fases com céu. Derivam com o vento e são empurradas pelo herói ao pular por baixo.
+- **Ratos e baratas achatam** depois de pisados (`drawSquashable`, 0,12 s, com a base no chão).
+- **Troncos do esgoto sobem de volta:** afundam só enquanto o herói está em cima (`log.contact`, renovado a cada quadro) e voltam à altura original a 30 px/s (`LOG_RISE_SPEED`).
+- **Submarino (fase 6):** os bois e vacas andam e nadam na velocidade da corrida (`PHYSICS.RUN_SPEED`).
+- **Submarino (fase 6): cachorros-quentes voadores:** salvas de 2 (uma pela direita, outra pela esquerda, `hotdogBothSides`) com limite de 4 no total (`hotdogBudget`). `spawnFlyingHotdog(y, fromLeft)` aceita o lado de origem.
+- **Curral das vacas (fase 7):** o herói sai de um cano verde (`arrivesByPipe`, `startPipeCol: 3`) e o final é a lanchonete Big Hot com um hambúrguer no topo (`finishStyle: "burger"`, `drawHamburgerTop`).

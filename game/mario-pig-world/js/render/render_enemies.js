@@ -580,6 +580,23 @@ function drawSeaCreature(en, kind) {
 function drawSeaBullEnemy(en) { drawSeaCreature(en, "bull"); }
 function drawSeaCowEnemy(en) { drawSeaCreature(en, "cow"); }
 
+// Rato e barata pisados: achatam-se em 0,12 s, com a base no chão
+function drawSquashable(en, draw) {
+  if (en.state !== "squashed") {
+    draw();
+    return;
+  }
+  const k = Math.min(1, (0.45 - (en.deadTimer || 0)) / 0.12);
+  const cx = en.x + en.w / 2;
+  const base = en.y + en.h;
+  ctx.save();
+  ctx.translate(cx, base);
+  ctx.scale(1, 1 - 0.8 * k);
+  ctx.translate(-cx, -base);
+  draw();
+  ctx.restore();
+}
+
 function drawEnemies() {
   for (const en of game.stage.enemies) {
     const step = Math.sin(en.animTimer) > 0;
@@ -602,9 +619,9 @@ function drawEnemies() {
     } else if (en.type === "flying_chicken") {
       drawFlyingChicken(en, step);
     } else if (en.type === "rat") {
-      drawScaled(en, 2, drawRat, step);
+      drawSquashable(en, () => drawScaled(en, 2, drawRat, step));
     } else if (en.type === "roach") {
-      drawRoach(en, step);
+      drawSquashable(en, () => drawRoach(en, step));
     }
   }
 }

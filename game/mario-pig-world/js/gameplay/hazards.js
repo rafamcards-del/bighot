@@ -64,14 +64,20 @@
             return [];
         }
 
-        function spawnFlyingHotdog(y) {
+        function spawnFlyingHotdog(y, fromLeft = false) {
+            const stage = game.stage;
+            if (stage.hotdogBudget !== undefined) {          // limite de cachorros-quentes da fase
+                const sent = stage.hotdogsSent || 0;
+                if (sent >= stage.hotdogBudget) return;
+                stage.hotdogsSent = sent + 1;
+            }
             sound.bossShoot();
             game.flyingHotdogs.push({
-                x: game.cameraX + VIEW_WIDTH + 16,
+                x: fromLeft ? game.cameraX - 96 - 16 : game.cameraX + VIEW_WIDTH + 16,
                 y,
                 w: 96,
                 h: 44,
-                vx: -290,
+                vx: fromLeft ? 290 : -290,
                 vy: 0,
                 state: 'fly',
                 smokeTimer: 0
@@ -90,7 +96,7 @@
                 const echo = game.flyingHotdogEchoes[i];
                 echo.t -= dt;
                 if (echo.t <= 0) {
-                    spawnFlyingHotdog(echo.y);
+                    spawnFlyingHotdog(echo.y, !!game.stage.hotdogBothSides);
                     game.flyingHotdogEchoes.splice(i, 1);
                 }
             }
@@ -143,7 +149,7 @@
                     });
                 }
 
-                if (fh.x + fh.w < game.cameraX - 80) {
+                if (fh.x + fh.w < game.cameraX - 80 || (fh.vx > 0 && fh.x > game.cameraX + VIEW_WIDTH + 80)) {
                     game.flyingHotdogs.splice(i, 1);
                     continue;
                 }
